@@ -12,9 +12,14 @@ class SetLogModel extends SetLog {
     super.rir,
     super.completed,
     super.notes,
+    super.exerciseName,
+    super.restTaken,
+    super.pain,
+    super.loggedAt,
   });
 
   factory SetLogModel.fromMap(Map<String, dynamic> map) {
+    final logged = map[DbConstants.colSetLoggedAt] as String?;
     return SetLogModel(
       id: map[DbConstants.colId] as int?,
       sessionId: map[DbConstants.colSetSessionId] as int,
@@ -25,6 +30,10 @@ class SetLogModel extends SetLog {
       rir: map[DbConstants.colSetRir] as int?,
       completed: ((map[DbConstants.colSetCompleted] as int?) ?? 0) == 1,
       notes: (map[DbConstants.colSetNotes] as String?) ?? '',
+      exerciseName: (map[DbConstants.colSetExName] as String?) ?? '',
+      restTaken: map[DbConstants.colSetRest] as int?,
+      pain: map[DbConstants.colSetPain] as int?,
+      loggedAt: logged == null ? null : DateTime.parse(logged),
     );
   }
 
@@ -38,6 +47,10 @@ class SetLogModel extends SetLog {
         DbConstants.colSetRir: rir,
         DbConstants.colSetCompleted: completed ? 1 : 0,
         DbConstants.colSetNotes: notes,
+        DbConstants.colSetExName: exerciseName,
+        DbConstants.colSetRest: restTaken,
+        DbConstants.colSetPain: pain,
+        DbConstants.colSetLoggedAt: loggedAt?.toIso8601String(),
       };
 
   factory SetLogModel.fromEntity(SetLog s) => SetLogModel(
@@ -50,5 +63,9 @@ class SetLogModel extends SetLog {
         rir: s.rir,
         completed: s.completed,
         notes: s.notes,
+        exerciseName: s.exerciseName,
+        restTaken: s.restTaken,
+        pain: s.pain,
+        loggedAt: s.loggedAt,
       );
 }

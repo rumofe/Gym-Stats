@@ -6,6 +6,14 @@ class Day {
   final String name;
   final int orderIndex;
   final List<Exercise> exercises;
+  // v2
+  /// 1 = lunes … 7 = domingo. Null si el día no tiene día fijo.
+  final int? weekday;
+  final String durationText;
+  /// Día flexible: el voleibol puede sustituirlo (jueves).
+  final bool isFlexible;
+  /// Día de pierna: en adaptación se limita a 2 series.
+  final bool isLegDay;
 
   const Day({
     this.id,
@@ -13,6 +21,10 @@ class Day {
     required this.name,
     this.orderIndex = 0,
     this.exercises = const [],
+    this.weekday,
+    this.durationText = '',
+    this.isFlexible = false,
+    this.isLegDay = false,
   });
 
   Day copyWith({
@@ -21,6 +33,10 @@ class Day {
     String? name,
     int? orderIndex,
     List<Exercise>? exercises,
+    int? weekday,
+    String? durationText,
+    bool? isFlexible,
+    bool? isLegDay,
   }) =>
       Day(
         id: id ?? this.id,
@@ -28,10 +44,15 @@ class Day {
         name: name ?? this.name,
         orderIndex: orderIndex ?? this.orderIndex,
         exercises: exercises ?? this.exercises,
+        weekday: weekday ?? this.weekday,
+        durationText: durationText ?? this.durationText,
+        isFlexible: isFlexible ?? this.isFlexible,
+        isLegDay: isLegDay ?? this.isLegDay,
       );
 
   @override
-  bool operator ==(Object other) => identical(this, other) || other is Day && other.id == id;
+  bool operator ==(Object other) =>
+      identical(this, other) || other is Day && other.id == id;
   @override
   int get hashCode => id.hashCode;
   @override

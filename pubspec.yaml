@@ -1,7 +1,7 @@
 name: workout_tracker
-description: Gestión de rutina de gimnasio con seguimiento de progreso y cardio.
+description: Tracker del programa Volleyball x Toji - entreno, saltos, cuerpo y progreso.
 publish_to: 'none'
-version: 1.0.0+1
+version: 2.0.0+2
 
 environment:
   sdk: ^3.11.4
@@ -38,8 +38,12 @@ dependencies:
   # UUID para IDs temporales en sesión activa
   uuid: ^4.5.1
 
-  # Exportar CSV
+  # Exportar / importar CSV
   csv: ^6.0.0
+
+  # Fotos de progreso
+  image_picker: ^1.1.2
+  path_provider: ^2.1.5
 
 dev_dependencies:
   flutter_test:
@@ -52,4 +56,4 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/sounds/
+    - assets/program/

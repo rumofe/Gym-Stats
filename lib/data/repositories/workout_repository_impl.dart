@@ -50,20 +50,34 @@ class WorkoutRepositoryImpl implements IWorkoutRepository {
       DateTime from, DateTime to) async {
     final db = await _database;
     final rows = await db.query(DbConstants.tableWorkoutSessions,
-        where:
-            '${DbConstants.colSessDate} >= ? AND ${DbConstants.colSessDate} <= ?',
-        whereArgs: [
-          AppDateUtils.toIso(from),
-          AppDateUtils.toIso(to),
-        ],
+        where: 'substr(${DbConstants.colSessDate}, 1, 10) BETWEEN ? AND ? '
+            'AND ${DbConstants.colSessCompleted} = 1',
+        whereArgs: [AppDateUtils.toIso(from), AppDateUtils.toIso(to)],
         orderBy: '${DbConstants.colSessDate} DESC');
     return rows.map((r) => WorkoutSessionModel.fromMap(r)).toList();
+  }
+
+  @override
+  Future<WorkoutSession?> getOpenSession(
+      {int? dayId, Duration within = const Duration(hours: 6)}) async {
+    final db = await _database;
+    final since = DateTime.now().subtract(within).toIso8601String();
+    final rows = await db.query(DbConstants.tableWorkoutSessions,
+        where: '${DbConstants.colSessCompleted} = 0 '
+            'AND ${DbConstants.colSessDate} >= ?'
+            '${dayId != null ? ' AND ${DbConstants.colSessDayId} = ?' : ''}',
+        whereArgs: [since, if (dayId != null) dayId],
+        orderBy: '${DbConstants.colSessDate} DESC',
+        limit: 1);
+    if (rows.isEmpty) return null;
+    return WorkoutSessionModel.fromMap(rows.first);
   }
 
   @override
   Future<List<WorkoutSession>> getRecentSessions({int limit = 30}) async {
     final db = await _database;
     final rows = await db.query(DbConstants.tableWorkoutSessions,
+        where: '${DbConstants.colSessCompleted} = 1',
         orderBy: '${DbConstants.colSessDate} DESC', limit: limit);
     return rows.map((r) => WorkoutSessionModel.fromMap(r)).toList();
   }
@@ -119,6 +133,65 @@ class WorkoutRepositoryImpl implements IWorkoutRepository {
       LIMIT ?
     ''', [exerciseId, limit * 10]);
     return rows.map((r) => SetLogModel.fromMap(r)).toList();
+  }
+
+  @override
+  Future<List<SetLog>> getLastSessionSets(String exerciseName,
+      {int? excludeSessionId}) async {
+    final db = await _database;
+    final sl = DbConstants.tableSetLogs;
+    final ws = DbConstants.tableWorkoutSessions;
+    final last = await db.rawQuery('''
+      SELECT ws.${DbConstants.colId} AS sid FROM $ws ws
+      JOIN $sl sl ON sl.${DbConstants.colSetSessionId} = ws.${DbConstants.colId}
+      WHERE sl.${DbConstants.colSetExName} = ? AND sl.${DbConstants.colSetCompleted} = 1
+        AND ws.${DbConstants.colSessCompleted} = 1
+        AND ws.${DbConstants.colId} != ?
+      ORDER BY ws.${DbConstants.colSessDate} DESC LIMIT 1
+    ''', [exerciseName, excludeSessionId ?? -1]);
+    if (last.isEmpty) return [];
+    final rows = await db.query(sl,
+        where: '${DbConstants.colSetSessionId} = ? AND ${DbConstants.colSetExName} = ? '
+            'AND ${DbConstants.colSetCompleted} = 1',
+        whereArgs: [last.first['sid'], exerciseName],
+        orderBy: '${DbConstants.colSetNumber} ASC');
+    return rows.map((r) => SetLogModel.fromMap(r)).toList();
+  }
+
+  @override
+  Future<List<ExerciseHistoryEntry>> getExerciseHistory(String exerciseName,
+      {int limit = 30}) async {
+    final db = await _database;
+    final sl = DbConstants.tableSetLogs;
+    final ws = DbConstants.tableWorkoutSessions;
+    final rows = await db.rawQuery('''
+      SELECT sl.*, ws.${DbConstants.colSessDate} AS s_date,
+             ws.${DbConstants.colSessDayId} AS s_day,
+             ws.${DbConstants.colSessWeek} AS s_week
+      FROM $sl sl
+      JOIN $ws ws ON sl.${DbConstants.colSetSessionId} = ws.${DbConstants.colId}
+      WHERE sl.${DbConstants.colSetExName} = ? AND sl.${DbConstants.colSetCompleted} = 1
+        AND ws.${DbConstants.colSessCompleted} = 1
+      ORDER BY ws.${DbConstants.colSessDate} DESC, sl.${DbConstants.colSetNumber} ASC
+    ''', [exerciseName]);
+    final bySession = <int, ExerciseHistoryEntry>{};
+    for (final r in rows) {
+      final sid = r[DbConstants.colSetSessionId] as int;
+      final entry = bySession.putIfAbsent(
+          sid,
+          () => ExerciseHistoryEntry(
+                WorkoutSessionModel(
+                  id: sid,
+                  dayId: r['s_day'] as int,
+                  date: DateTime.parse(r['s_date'] as String),
+                  completed: true,
+                  programWeek: r['s_week'] as int?,
+                ),
+                [],
+              ));
+      entry.sets.add(SetLogModel.fromMap(r));
+    }
+    return bySession.values.take(limit).toList();
   }
 
   @override
@@ -204,7 +277,7 @@ class WorkoutRepositoryImpl implements IWorkoutRepository {
     final sunday = monday.add(const Duration(days: 6));
     final result = await db.rawQuery('''
       SELECT COUNT(*) as cnt FROM ${DbConstants.tableWorkoutSessions}
-      WHERE ${DbConstants.colSessDate} >= ? AND ${DbConstants.colSessDate} <= ?
+      WHERE substr(${DbConstants.colSessDate}, 1, 10) BETWEEN ? AND ?
         AND ${DbConstants.colSessCompleted} = 1
     ''', [AppDateUtils.toIso(monday), AppDateUtils.toIso(sunday)]);
     return (result.first['cnt'] as int?) ?? 0;

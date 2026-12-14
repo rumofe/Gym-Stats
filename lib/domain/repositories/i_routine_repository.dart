@@ -1,6 +1,7 @@
 import '../entities/routine.dart';
 import '../entities/day.dart';
 import '../entities/exercise.dart';
+import '../entities/phase.dart';
 
 abstract interface class IRoutineRepository {
   Future<List<Routine>> getAllRoutines();
@@ -10,6 +11,11 @@ abstract interface class IRoutineRepository {
   Future<int> insertRoutine(Routine routine);
   Future<void> updateRoutine(Routine routine);
   Future<void> deleteRoutine(int id);
+
+  /// Programa activo con días, ejercicios y fases.
+  Future<Routine?> getActiveRoutine();
+  Future<List<Phase>> getPhases(int routineId);
+  Future<void> setActiveRoutine(int id);
 
   Future<List<Day>> getDaysForRoutine(int routineId);
   Future<Day?> getDayWithExercises(int dayId);

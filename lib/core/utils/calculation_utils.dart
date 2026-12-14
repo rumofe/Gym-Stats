@@ -2,11 +2,13 @@
 class CalculationUtils {
   CalculationUtils._();
 
-  // ── 1RM (Epley): weight × (1 + 0.0333 × reps) ───────────────────────────
+  // ── 1RM (Epley): peso × (1 + reps / 30) ────────────────────────────────
+  /// Indicador de tendencia, no una marca real. No usar en saltos ni en
+  /// aislamientos.
   static double estimate1RM(double weightKg, int reps) {
     if (reps <= 0 || weightKg <= 0) return 0;
     if (reps == 1) return weightKg;
-    return weightKg * (1 + 0.0333 * reps);
+    return weightKg * (1 + reps / 30);
   }
 
   /// Porcentaje del 1RM para un número de reps dado.

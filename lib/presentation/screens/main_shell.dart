@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../core/theme/app_theme.dart';
-import 'home_screen.dart';
-import 'cardio/cardio_plan_screen.dart';
-import 'reminders/reminders_screen.dart';
+import 'body/body_screen.dart';
+import 'program/program_screen.dart';
+import 'progress/progress_screen.dart';
+import 'today/today_screen.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -12,37 +12,42 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> {
-  int _currentIndex = 0;
+  int _index = 0;
 
   static const _screens = [
-    HomeScreen(),
-    CardioPlanScreen(),
-    RemindersScreen(),
+    TodayScreen(),
+    ProgramScreen(),
+    ProgressScreen(),
+    BodyScreen(),
   ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.darkBg,
-      body: IndexedStack(
-        index: _currentIndex,
-        children: _screens,
-      ),
+      body: IndexedStack(index: _index, children: _screens),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
-        onDestinationSelected: (i) => setState(() => _currentIndex = i),
+        selectedIndex: _index,
+        onDestinationSelected: (i) => setState(() => _index = i),
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.home_rounded),
-            label: 'Inicio',
+            icon: Icon(Icons.today_outlined),
+            selectedIcon: Icon(Icons.today_rounded),
+            label: 'Hoy',
           ),
           NavigationDestination(
-            icon: Icon(Icons.directions_run_rounded),
-            label: 'Cardio',
+            icon: Icon(Icons.view_list_outlined),
+            selectedIcon: Icon(Icons.view_list_rounded),
+            label: 'Programa',
           ),
           NavigationDestination(
-            icon: Icon(Icons.notifications_rounded),
-            label: 'Recordatorios',
+            icon: Icon(Icons.insights_outlined),
+            selectedIcon: Icon(Icons.insights_rounded),
+            label: 'Progreso',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.accessibility_new_outlined),
+            selectedIcon: Icon(Icons.accessibility_new_rounded),
+            label: 'Cuerpo',
           ),
         ],
       ),

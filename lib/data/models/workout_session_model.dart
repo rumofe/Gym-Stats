@@ -12,6 +12,8 @@ class WorkoutSessionModel extends WorkoutSession {
     super.feeling,
     super.completed,
     super.setLogs,
+    super.programWeek,
+    super.fatigue,
   });
 
   factory WorkoutSessionModel.fromMap(Map<String, dynamic> map,
@@ -25,6 +27,8 @@ class WorkoutSessionModel extends WorkoutSession {
       feeling: map[DbConstants.colSessFeeling] as int?,
       completed: ((map[DbConstants.colSessCompleted] as int?) ?? 0) == 1,
       setLogs: setLogs,
+      programWeek: map[DbConstants.colSessWeek] as int?,
+      fatigue: map[DbConstants.colSessFatigue] as int?,
     );
   }
 
@@ -36,6 +40,8 @@ class WorkoutSessionModel extends WorkoutSession {
         DbConstants.colSessNotes: notes,
         DbConstants.colSessFeeling: feeling,
         DbConstants.colSessCompleted: completed ? 1 : 0,
+        DbConstants.colSessWeek: programWeek,
+        DbConstants.colSessFatigue: fatigue,
       };
 
   factory WorkoutSessionModel.fromEntity(WorkoutSession s) =>
@@ -48,5 +54,7 @@ class WorkoutSessionModel extends WorkoutSession {
         feeling: s.feeling,
         completed: s.completed,
         setLogs: s.setLogs,
+        programWeek: s.programWeek,
+        fatigue: s.fatigue,
       );
 }

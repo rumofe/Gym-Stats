@@ -96,7 +96,7 @@ class _NumericInputState extends State<NumericInput> {
     _emit(widget.value - widget.step);
   }
 
-  double get _btnSize => widget.compact ? 32 : 38;
+  double get _btnSize => widget.compact ? 27 : 38;
 
   @override
   Widget build(BuildContext context) {
@@ -112,7 +112,7 @@ class _NumericInputState extends State<NumericInput> {
           ),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2),
+              padding: EdgeInsets.symmetric(horizontal: widget.compact ? 1 : 2),
               child: TextField(
                 controller: _ctrl,
                 focusNode: _focus,
@@ -125,15 +125,15 @@ class _NumericInputState extends State<NumericInput> {
                       RegExp(r'[\d.,]')),
                 ],
                 style: TextStyle(
-                  fontSize: widget.compact ? 15 : 17,
+                  fontSize: widget.compact ? 14 : 17,
                   fontWeight: FontWeight.w700,
                   color: Colors.white,
                 ),
                 decoration: InputDecoration(
                   isDense: true,
                   contentPadding: EdgeInsets.symmetric(
-                    vertical: widget.compact ? 6 : 10,
-                    horizontal: 4,
+                    vertical: widget.compact ? 8 : 10,
+                    horizontal: widget.compact ? 0 : 4,
                   ),
                   suffix: widget.unit != null
                       ? Text(widget.unit!,
@@ -142,6 +142,14 @@ class _NumericInputState extends State<NumericInput> {
                               color: AppTheme.darkMuted))
                       : null,
                 ),
+                // Emitir al escribir: si se pulsa ✓ sin cerrar el teclado,
+                // el valor tecleado ya está en el borrador.
+                onChanged: (v) {
+                  final p = double.tryParse(v.replaceAll(',', '.'));
+                  if (p == null || p < widget.min || p > widget.max) return;
+                  final r = widget.decimalPlaces == 0 ? p.roundToDouble() : p;
+                  if (r != widget.value) widget.onChanged(r);
+                },
                 onSubmitted: (v) {
                   final p = double.tryParse(v.replaceAll(',', '.'));
                   if (p != null) _emit(p);

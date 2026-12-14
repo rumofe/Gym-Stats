@@ -1,8 +1,8 @@
 class AppConstants {
   AppConstants._();
 
-  static const String appName = 'WorkoutTracker';
-  static const String appVersion = '1.0.0';
+  static const String appName = 'Gym Stats';
+  static const String appVersion = '2.0.0';
 
   // Unidades
   static const String unitKg = 'kg';
@@ -26,6 +26,11 @@ class AppConstants {
   static const String muscleBiceps = 'Bíceps';
   static const String muscleTriceps = 'Tríceps';
   static const String muscleLegs = 'Piernas';
+  static const String muscleQuads = 'Cuádriceps';
+  static const String muscleHams = 'Isquios';
+  static const String musclePower = 'Potencia';
+  static const String muscleCardio = 'Cardio';
+  static const String muscleMobility = 'Movilidad';
   static const String muscleGlutes = 'Glúteos';
   static const String muscleCalves = 'Gemelos';
   static const String muscleCore = 'Core';
@@ -33,7 +38,14 @@ class AppConstants {
 
   static const List<String> allMuscleGroups = [
     muscleChest, muscleBack, muscleShoulders, muscleBiceps, muscleTriceps,
-    muscleLegs, muscleGlutes, muscleCalves, muscleCore, muscleForearms,
+    muscleQuads, muscleHams, muscleGlutes, muscleCalves, muscleCore,
+    muscleLegs, muscleForearms, musclePower, muscleCardio, muscleMobility,
+  ];
+
+  /// Grupos que cuentan como series de hipertrofia en el volumen semanal.
+  static const List<String> volumeMuscleGroups = [
+    muscleChest, muscleBack, muscleShoulders, muscleBiceps, muscleTriceps,
+    muscleQuads, muscleHams, muscleGlutes, muscleCalves, muscleCore,
   ];
 
   // Tipos de cardio
@@ -107,4 +119,5 @@ class AppConstants {
   static const String prefOnboardingDone  = 'onboarding_done';
   static const String prefSeededDb        = 'seeded_db_v1';
   static const String prefMessageBlacklist = 'message_blacklist';
+  static const String prefProgramSeeded   = 'program_volleyball_toji_v1';
 }
