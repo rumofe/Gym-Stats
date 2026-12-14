@@ -21,6 +21,7 @@ class DatabaseHelper {
       path,
       version: DbConstants.dbVersion,
       onCreate: _onCreate,
+      onUpgrade: _onUpgrade,
       onConfigure: _onConfigure,
     );
   }
@@ -50,7 +51,141 @@ class DatabaseHelper {
       await txn.execute(_idxSetLogExercise);
       await txn.execute(_idxSetLogSession);
       await txn.execute(_idxCardioLogDate);
+      await _migrateToV2(txn);
     });
+  }
+
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    await db.transaction((txn) async {
+      if (oldVersion < 2) await _migrateToV2(txn);
+    });
+  }
+
+  /// v2: programa por bloques (fases), saltos, medidas, fotos, cardio libre
+  /// y hábitos. Solo añade columnas y tablas: no toca datos existentes.
+  static Future<void> _migrateToV2(Transaction txn) async {
+    Future<void> addCol(String table, String colDef) =>
+        txn.execute('ALTER TABLE $table ADD COLUMN $colDef');
+
+    const r = DbConstants.tableRoutines;
+    await addCol(r, '${DbConstants.colRoutineStartDate} TEXT');
+    await addCol(r, '${DbConstants.colRoutineTotalWeeks} INTEGER NOT NULL DEFAULT 12');
+    await addCol(r, '${DbConstants.colRoutineActive} INTEGER NOT NULL DEFAULT 0');
+    await addCol(r, '${DbConstants.colRoutineStartWeight} REAL');
+    await addCol(r, '${DbConstants.colRoutineHeight} REAL');
+    await addCol(r, "${DbConstants.colRoutineEvalWeeks} TEXT NOT NULL DEFAULT '0,4,8,12'");
+
+    const d = DbConstants.tableDays;
+    await addCol(d, '${DbConstants.colDayWeekday} INTEGER');
+    await addCol(d, "${DbConstants.colDayDuration} TEXT NOT NULL DEFAULT ''");
+    await addCol(d, '${DbConstants.colDayFlexible} INTEGER NOT NULL DEFAULT 0');
+    await addCol(d, '${DbConstants.colDayLegDay} INTEGER NOT NULL DEFAULT 0');
+
+    const e = DbConstants.tableExercises;
+    await addCol(e, "${DbConstants.colExKind} TEXT NOT NULL DEFAULT 'strength'");
+    await addCol(e, "${DbConstants.colExRepsText} TEXT NOT NULL DEFAULT ''");
+    await addCol(e, "${DbConstants.colExRirText} TEXT NOT NULL DEFAULT ''");
+    await addCol(e, '${DbConstants.colExKeyLift} INTEGER NOT NULL DEFAULT 0');
+    await addCol(e, '${DbConstants.colExOptional} INTEGER NOT NULL DEFAULT 0');
+
+    const ws = DbConstants.tableWorkoutSessions;
+    await addCol(ws, '${DbConstants.colSessWeek} INTEGER');
+    await addCol(ws, '${DbConstants.colSessFatigue} INTEGER');
+
+    const sl = DbConstants.tableSetLogs;
+    await addCol(sl, "${DbConstants.colSetExName} TEXT NOT NULL DEFAULT ''");
+    await addCol(sl, '${DbConstants.colSetRest} INTEGER');
+    await addCol(sl, '${DbConstants.colSetPain} INTEGER');
+    await addCol(sl, '${DbConstants.colSetLoggedAt} TEXT');
+    // Rellenar el nombre en los logs antiguos para no perder el histórico
+    await txn.execute('''
+      UPDATE $sl SET ${DbConstants.colSetExName} = COALESCE(
+        (SELECT ${DbConstants.colExName} FROM $e
+          WHERE $e.${DbConstants.colId} = $sl.${DbConstants.colSetExerciseId}), '')
+    ''');
+
+    await txn.execute('''
+      CREATE TABLE ${DbConstants.tablePhases} (
+        ${DbConstants.colId}            INTEGER PRIMARY KEY AUTOINCREMENT,
+        ${DbConstants.colPhRoutineId}   INTEGER NOT NULL,
+        ${DbConstants.colPhWeekFrom}    INTEGER NOT NULL,
+        ${DbConstants.colPhWeekTo}      INTEGER NOT NULL,
+        ${DbConstants.colPhName}        TEXT    NOT NULL,
+        ${DbConstants.colPhRir}         TEXT    NOT NULL DEFAULT '',
+        ${DbConstants.colPhSetFactor}   REAL    NOT NULL DEFAULT 1.0,
+        ${DbConstants.colPhLegSetsCap}  INTEGER,
+        ${DbConstants.colPhGuidance}    TEXT    NOT NULL DEFAULT '',
+        FOREIGN KEY (${DbConstants.colPhRoutineId})
+          REFERENCES ${DbConstants.tableRoutines}(${DbConstants.colId})
+          ON DELETE CASCADE
+      )
+    ''');
+
+    await txn.execute('''
+      CREATE TABLE ${DbConstants.tableJumpTests} (
+        ${DbConstants.colId}         INTEGER PRIMARY KEY AUTOINCREMENT,
+        ${DbConstants.colJtDate}     TEXT    NOT NULL,
+        ${DbConstants.colJtWeek}     INTEGER,
+        ${DbConstants.colJtStanding} REAL    NOT NULL,
+        ${DbConstants.colJtCmj}      REAL,
+        ${DbConstants.colJtAttack}   REAL,
+        ${DbConstants.colJtBlock}    REAL,
+        ${DbConstants.colJtAttempts} TEXT    NOT NULL DEFAULT '',
+        ${DbConstants.colJtRpe}      INTEGER,
+        ${DbConstants.colJtFatigue}  INTEGER,
+        ${DbConstants.colJtMethod}   TEXT    NOT NULL DEFAULT 'pared',
+        ${DbConstants.colJtNotes}    TEXT    NOT NULL DEFAULT ''
+      )
+    ''');
+
+    await txn.execute('''
+      CREATE TABLE ${DbConstants.tableBodyMetrics} (
+        ${DbConstants.colId}      INTEGER PRIMARY KEY AUTOINCREMENT,
+        ${DbConstants.colBmDate}  TEXT NOT NULL,
+        ${DbConstants.colBmType}  TEXT NOT NULL,
+        ${DbConstants.colBmValue} REAL NOT NULL,
+        UNIQUE(${DbConstants.colBmDate}, ${DbConstants.colBmType})
+      )
+    ''');
+
+    await txn.execute('''
+      CREATE TABLE ${DbConstants.tableBodyPhotos} (
+        ${DbConstants.colId}     INTEGER PRIMARY KEY AUTOINCREMENT,
+        ${DbConstants.colBpDate} TEXT NOT NULL,
+        ${DbConstants.colBpPose} TEXT NOT NULL,
+        ${DbConstants.colBpPath} TEXT NOT NULL
+      )
+    ''');
+
+    await txn.execute('''
+      CREATE TABLE ${DbConstants.tableCardioLogs} (
+        ${DbConstants.colId}         INTEGER PRIMARY KEY AUTOINCREMENT,
+        ${DbConstants.colClDate}     TEXT    NOT NULL,
+        ${DbConstants.colClModality} TEXT    NOT NULL,
+        ${DbConstants.colClDuration} INTEGER NOT NULL,
+        ${DbConstants.colClDistance} REAL,
+        ${DbConstants.colClAvgHr}    INTEGER,
+        ${DbConstants.colClRpe}      INTEGER,
+        ${DbConstants.colClNotes}    TEXT    NOT NULL DEFAULT '',
+        ${DbConstants.colClSessionId} INTEGER
+      )
+    ''');
+
+    await txn.execute('''
+      CREATE TABLE ${DbConstants.tableDailyLogs} (
+        ${DbConstants.colDlDate}     TEXT PRIMARY KEY,
+        ${DbConstants.colDlSleep}    REAL,
+        ${DbConstants.colDlProtein}  INTEGER NOT NULL DEFAULT 0,
+        ${DbConstants.colDlCreatine} INTEGER NOT NULL DEFAULT 0
+      )
+    ''');
+
+    await txn.execute(
+        'CREATE INDEX idx_setlogs_exname ON $sl(${DbConstants.colSetExName})');
+    await txn.execute(
+        'CREATE INDEX idx_bodymetrics_type ON ${DbConstants.tableBodyMetrics}(${DbConstants.colBmType}, ${DbConstants.colBmDate})');
+    await txn.execute(
+        'CREATE INDEX idx_cardiologs2_date ON ${DbConstants.tableCardioLogs}(${DbConstants.colClDate})');
   }
 
   // ── DDL ───────────────────────────────────────────────────────────────────

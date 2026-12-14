@@ -1,3 +1,20 @@
+/// Tipos de ejercicio: cambian cómo se registra cada serie.
+class ExerciseKind {
+  ExerciseKind._();
+  static const strength = 'strength'; // peso × reps × RIR
+  static const jump     = 'jump';     // reps de máxima calidad, sin peso
+  static const cardio   = 'cardio';   // minutos, distancia, FC, RPE
+  static const mobility = 'mobility'; // solo marcar hecho
+
+  static const all = [strength, jump, cardio, mobility];
+  static const labels = {
+    strength: 'Fuerza',
+    jump: 'Salto',
+    cardio: 'Cardio',
+    mobility: 'Movilidad',
+  };
+}
+
 class Exercise {
   final int? id;
   final int dayId;
@@ -12,6 +29,15 @@ class Exercise {
   final int restSeconds;
   final bool isCompound;
   final int? libraryId;
+  // v2
+  final String kind;
+  /// Texto original de las reps ("8 por pierna", "25-30 min"). Si está vacío
+  /// se muestra el rango numérico.
+  final String repsText;
+  /// Texto del RIR/intensidad ("1-2", "Máxima calidad", "RPE 4-5/10").
+  final String rirText;
+  final bool isKeyLift;
+  final bool isOptional;
 
   const Exercise({
     this.id,
@@ -27,10 +53,23 @@ class Exercise {
     this.restSeconds = 90,
     this.isCompound = false,
     this.libraryId,
+    this.kind = ExerciseKind.strength,
+    this.repsText = '',
+    this.rirText = '',
+    this.isKeyLift = false,
+    this.isOptional = false,
   });
 
-  String get repRangeDisplay => '$repRangeMin-$repRangeMax';
-  String get setsDisplay => '$targetSets×$repRangeDisplay RIR$rirTarget';
+  bool get isStrength => kind == ExerciseKind.strength;
+  bool get isJump => kind == ExerciseKind.jump;
+  bool get isCardio => kind == ExerciseKind.cardio;
+  bool get isMobility => kind == ExerciseKind.mobility;
+
+  String get repRangeDisplay => repsText.isNotEmpty
+      ? repsText
+      : (repRangeMin == repRangeMax ? '$repRangeMin' : '$repRangeMin-$repRangeMax');
+  String get rirDisplay => rirText.isNotEmpty ? rirText : '$rirTarget';
+  String get setsDisplay => '$targetSets × $repRangeDisplay · RIR $rirDisplay';
 
   Exercise copyWith({
     int? id,
@@ -46,6 +85,11 @@ class Exercise {
     int? restSeconds,
     bool? isCompound,
     int? libraryId,
+    String? kind,
+    String? repsText,
+    String? rirText,
+    bool? isKeyLift,
+    bool? isOptional,
   }) =>
       Exercise(
         id: id ?? this.id,
@@ -61,10 +105,16 @@ class Exercise {
         restSeconds: restSeconds ?? this.restSeconds,
         isCompound: isCompound ?? this.isCompound,
         libraryId: libraryId ?? this.libraryId,
+        kind: kind ?? this.kind,
+        repsText: repsText ?? this.repsText,
+        rirText: rirText ?? this.rirText,
+        isKeyLift: isKeyLift ?? this.isKeyLift,
+        isOptional: isOptional ?? this.isOptional,
       );
 
   @override
-  bool operator ==(Object other) => identical(this, other) || other is Exercise && other.id == id;
+  bool operator ==(Object other) =>
+      identical(this, other) || other is Exercise && other.id == id;
   @override
   int get hashCode => id.hashCode;
   @override

@@ -3,254 +3,288 @@ import '../../../core/theme/app_theme.dart';
 import '../../../domain/entities/exercise.dart';
 import '../../providers/active_workout_provider.dart';
 import '../common/numeric_input.dart';
+import '../common/ui.dart';
 
-class SetRow extends StatefulWidget {
-  final int setIndex;
+/// Una serie. Fuerza: peso × reps · RIR. Saltos: reps. Movilidad: solo ✓.
+/// Tocar el número abre notas y dolor.
+class SetRow extends StatelessWidget {
+  final int index;
   final Exercise exercise;
   final SetDraft draft;
-  final bool useKg;
-  final ValueChanged<SetDraft> onChanged;
-  final VoidCallback onToggleComplete;
+  final String? previous;
+  final void Function({double? weight, int? reps, int? rir, bool clearRir})
+      onChanged;
+  final VoidCallback onToggle;
+  final VoidCallback onDetails;
 
   const SetRow({
     super.key,
-    required this.setIndex,
+    required this.index,
     required this.exercise,
     required this.draft,
-    required this.useKg,
     required this.onChanged,
-    required this.onToggleComplete,
+    required this.onToggle,
+    required this.onDetails,
+    this.previous,
   });
 
   @override
-  State<SetRow> createState() => _SetRowState();
-}
-
-class _SetRowState extends State<SetRow>
-    with SingleTickerProviderStateMixin {
-  bool _showNotes = false;
-  late TextEditingController _notesCtrl;
-  late AnimationController _prAnim;
-  late Animation<double> _prScale;
-
-  @override
-  void initState() {
-    super.initState();
-    _notesCtrl = TextEditingController(text: widget.draft.notes);
-    _prAnim = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 600),
-    );
-    _prScale = Tween<double>(begin: 0.5, end: 1.0).animate(
-      CurvedAnimation(parent: _prAnim, curve: Curves.elasticOut),
-    );
-  }
-
-  @override
-  void didUpdateWidget(SetRow old) {
-    super.didUpdateWidget(old);
-    if (!old.draft.isPR && widget.draft.isPR) {
-      _prAnim.forward(from: 0);
-    }
-    if (!_notesCtrl.text.isEqualToIgnoreCase(widget.draft.notes)) {
-      _notesCtrl.text = widget.draft.notes;
-    }
-  }
-
-  @override
-  void dispose() {
-    _notesCtrl.dispose();
-    _prAnim.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final isCompleted = widget.draft.completed;
-    final isPR = widget.draft.isPR;
+    final done = draft.completed;
+    final pr = draft.isPR;
+    final hasExtra = draft.notes.isNotEmpty || (draft.pain ?? 0) > 0;
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
       margin: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
       decoration: BoxDecoration(
-        color: isCompleted
-            ? (isPR
+        color: done
+            ? (pr
                 ? AppTheme.prColor.withValues(alpha: 0.12)
                 : AppTheme.primary.withValues(alpha: 0.10))
-            : AppTheme.darkCard,
+            : AppTheme.darkBg,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: isCompleted
-              ? (isPR ? AppTheme.prColor.withValues(alpha: 0.5) : AppTheme.primary.withValues(alpha: 0.3))
+          color: done
+              ? (pr
+                  ? AppTheme.prColor.withValues(alpha: 0.6)
+                  : AppTheme.primary.withValues(alpha: 0.35))
               : AppTheme.darkBorder,
         ),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+      child: Row(
         children: [
-          Padding(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Row(
-              children: [
-                // Número de serie
-                _SetBadge(
-                    number: widget.setIndex + 1,
-                    isCompleted: isCompleted),
-                const SizedBox(width: 8),
-                // Peso
-                Expanded(
-                  flex: 5,
-                  child: NumericInput(
-                    value: widget.draft.weightKg,
-                    step: 2.5,
-                    decimalPlaces: 1,
-                    unit: widget.useKg ? 'kg' : 'lb',
-                    onChanged: (v) =>
-                        widget.onChanged(widget.draft.copyWith(weightKg: v)),
-                    compact: true,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                const Text('×',
-                    style: TextStyle(
-                        color: AppTheme.darkMuted, fontSize: 16)),
-                const SizedBox(width: 6),
-                // Reps
-                Expanded(
-                  flex: 4,
-                  child: NumericInput(
-                    value: widget.draft.reps.toDouble(),
-                    step: 1,
-                    unit: 'reps',
-                    onChanged: (v) => widget.onChanged(
-                        widget.draft.copyWith(reps: v.toInt())),
-                    compact: true,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                // PR badge
-                if (isPR)
-                  ScaleTransition(
-                    scale: _prScale,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: AppTheme.prColor,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: const Text('PR',
-                          style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.black)),
-                    ),
-                  )
-                else
-                  const SizedBox(width: 30),
-                const SizedBox(width: 6),
-                // Botón notas
-                GestureDetector(
-                  onTap: () => setState(() => _showNotes = !_showNotes),
-                  child: Icon(
-                    Icons.notes_rounded,
-                    size: 18,
-                    color: widget.draft.notes.isNotEmpty
-                        ? AppTheme.secondary
-                        : AppTheme.darkMuted,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                // Checkbox completar
-                GestureDetector(
-                  onTap: widget.onToggleComplete,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: isCompleted
-                          ? AppTheme.primary
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                          color: isCompleted
-                              ? AppTheme.primary
-                              : AppTheme.darkMuted,
-                          width: 2),
-                    ),
-                    child: isCompleted
-                        ? const Icon(Icons.check_rounded,
-                            color: Colors.white, size: 20)
-                        : null,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // Campo de notas rápidas (expandible)
-          AnimatedCrossFade(
-            firstChild: const SizedBox.shrink(),
-            secondChild: Padding(
-              padding:
-                  const EdgeInsets.fromLTRB(12, 0, 12, 8),
-              child: TextField(
-                controller: _notesCtrl,
-                style: const TextStyle(fontSize: 13, color: Colors.white),
-                decoration: const InputDecoration(
-                  hintText: 'Nota rápida… (técnica, sensación…)',
-                  isDense: true,
-                  contentPadding:
-                      EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                ),
-                onChanged: (v) =>
-                    widget.onChanged(widget.draft.copyWith(notes: v)),
+          // Número (abre detalles)
+          GestureDetector(
+            onTap: onDetails,
+            child: Container(
+              width: 30,
+              height: 34,
+              decoration: BoxDecoration(
+                color: done
+                    ? AppTheme.primary.withValues(alpha: 0.2)
+                    : AppTheme.darkBorder,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(pr ? 'PR' : '${index + 1}',
+                      style: TextStyle(
+                          fontSize: pr ? 10 : 13,
+                          fontWeight: FontWeight.w800,
+                          color: pr
+                              ? AppTheme.prColor
+                              : (done ? AppTheme.primary : AppTheme.darkMuted))),
+                  if (hasExtra)
+                    const Icon(Icons.circle, size: 4, color: AppTheme.secondary),
+                ],
               ),
             ),
-            crossFadeState: _showNotes
-                ? CrossFadeState.showSecond
-                : CrossFadeState.showFirst,
-            duration: const Duration(milliseconds: 180),
+          ),
+          const SizedBox(width: 6),
+          ..._fields(),
+          const SizedBox(width: 6),
+          // Check
+          GestureDetector(
+            onTap: onToggle,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: done ? AppTheme.primary : Colors.transparent,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                    color: done ? AppTheme.primary : AppTheme.darkMuted,
+                    width: 2),
+              ),
+              child: Icon(Icons.check_rounded,
+                  size: 24,
+                  color: done
+                      ? Colors.white
+                      : AppTheme.darkMuted.withValues(alpha: 0.45)),
+            ),
           ),
         ],
       ),
     );
   }
+
+  List<Widget> _fields() {
+    if (exercise.isStrength) {
+      return [
+        Expanded(
+          flex: 11,
+          child: NumericInput(
+            value: draft.weightKg,
+            step: _step,
+            decimalPlaces: 1,
+            compact: true,
+            onChanged: (v) => onChanged(weight: v),
+          ),
+        ),
+        const SizedBox(width: 4),
+        Expanded(
+          flex: 9,
+          child: NumericInput(
+            value: draft.reps.toDouble(),
+            step: 1,
+            compact: true,
+            onChanged: (v) => onChanged(reps: v.toInt()),
+          ),
+        ),
+        const SizedBox(width: 4),
+        _RirButton(
+          value: draft.rir,
+          onSelected: (v) =>
+              v == null ? onChanged(clearRir: true) : onChanged(rir: v),
+        ),
+      ];
+    }
+    if (exercise.isJump) {
+      return [
+        Expanded(
+          child: NumericInput(
+            value: draft.reps.toDouble(),
+            step: 1,
+            compact: true,
+            unit: 'saltos',
+            onChanged: (v) => onChanged(reps: v.toInt()),
+          ),
+        ),
+        const SizedBox(width: 6),
+        const Text('máx. calidad',
+            style: TextStyle(fontSize: 11, color: AppTheme.darkMuted)),
+      ];
+    }
+    // Movilidad
+    return [
+      Expanded(
+        child: Text(
+          exercise.repRangeDisplay,
+          style: const TextStyle(
+              fontSize: 15, fontWeight: FontWeight.w600, color: Colors.white),
+        ),
+      ),
+    ];
+  }
+
+  double get _step {
+    final n = exercise.name.toLowerCase();
+    if (n.contains('mancuerna') || n.contains('goblet') || n.contains('martillo')) {
+      return 1;
+    }
+    return 2.5;
+  }
 }
 
-class _SetBadge extends StatelessWidget {
-  final int number;
-  final bool isCompleted;
-
-  const _SetBadge({required this.number, required this.isCompleted});
+class _RirButton extends StatelessWidget {
+  final int? value;
+  final ValueChanged<int?> onSelected;
+  const _RirButton({required this.value, required this.onSelected});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 26,
-      height: 26,
-      decoration: BoxDecoration(
-        color: isCompleted
-            ? AppTheme.primary.withValues(alpha: 0.2)
-            : AppTheme.darkBorder,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Center(
-        child: Text(
-          '$number',
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: isCompleted ? AppTheme.primary : AppTheme.darkMuted,
-          ),
+    return PopupMenuButton<int>(
+      tooltip: 'RIR',
+      color: AppTheme.darkCard,
+      onSelected: (v) => onSelected(v < 0 ? null : v),
+      itemBuilder: (_) => [
+        for (var i = 0; i <= 5; i++)
+          PopupMenuItem(value: i, height: 40, child: Text('RIR $i')),
+        const PopupMenuItem(value: -1, height: 40, child: Text('Sin RIR')),
+      ],
+      child: Container(
+        width: 46,
+        height: 36,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: value == null
+              ? AppTheme.darkBorder
+              : AppTheme.secondary.withValues(alpha: 0.18),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Text('RIR',
+                style: TextStyle(fontSize: 8, color: AppTheme.darkMuted)),
+            Text(value?.toString() ?? '–',
+                style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: value == null ? Colors.white38 : AppTheme.secondary)),
+          ],
         ),
       ),
     );
   }
 }
 
-extension on String {
-  bool isEqualToIgnoreCase(String other) =>
-      toLowerCase() == other.toLowerCase();
+/// Hoja de detalles de una serie: RIR, dolor 0-10 y nota.
+class SetDetailsSheet extends StatefulWidget {
+  final String title;
+  final SetDraft draft;
+  final void Function({int? rir, bool clearRir, int? pain, bool clearPain, String? notes})
+      onSave;
+
+  const SetDetailsSheet(
+      {super.key, required this.title, required this.draft, required this.onSave});
+
+  @override
+  State<SetDetailsSheet> createState() => _SetDetailsSheetState();
+}
+
+class _SetDetailsSheetState extends State<SetDetailsSheet> {
+  late int? _rir = widget.draft.rir;
+  late int? _pain = widget.draft.pain;
+  late final _notes = TextEditingController(text: widget.draft.notes);
+
+  @override
+  void dispose() {
+    _notes.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SheetScaffold(
+      title: widget.title,
+      footer: FilledButton(
+        onPressed: () {
+          widget.onSave(
+            rir: _rir,
+            clearRir: _rir == null,
+            pain: _pain,
+            clearPain: _pain == null,
+            notes: _notes.text.trim(),
+          );
+          Navigator.pop(context);
+        },
+        child: const Text('Guardar'),
+      ),
+      children: [
+        const FieldLabel('RIR (repeticiones en recámara)'),
+        ScalePicker(
+            min: 0, max: 5, value: _rir, onChanged: (v) => setState(() => _rir = v),
+            color: AppTheme.secondary),
+        const FieldLabel('Dolor (0 = nada, 10 = parar)'),
+        ScalePicker(
+            min: 0,
+            max: 10,
+            value: _pain,
+            onChanged: (v) => setState(() => _pain = v),
+            color: AppTheme.errorColor),
+        const FieldLabel('Nota'),
+        TextField(
+          controller: _notes,
+          maxLines: 2,
+          decoration: const InputDecoration(
+              hintText: 'Técnica, sensación, máquina usada…', isDense: true),
+        ),
+      ],
+    );
+  }
 }

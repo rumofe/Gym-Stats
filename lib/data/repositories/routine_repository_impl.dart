@@ -3,6 +3,7 @@ import '../../core/constants/db_constants.dart';
 import '../../domain/entities/routine.dart';
 import '../../domain/entities/day.dart';
 import '../../domain/entities/exercise.dart';
+import '../../domain/entities/phase.dart';
 import '../../domain/repositories/i_routine_repository.dart';
 import '../database/database_helper.dart';
 import '../models/routine_model.dart';
@@ -38,7 +39,55 @@ class RoutineRepositoryImpl implements IRoutineRepository {
     final routine = await getRoutineById(id);
     if (routine == null) return null;
     final days = await _loadDaysWithExercises(id);
-    return routine.copyWith(days: days);
+    final phases = await getPhases(id);
+    return routine.copyWith(days: days, phases: phases);
+  }
+
+  @override
+  Future<Routine?> getActiveRoutine() async {
+    final db = await _database;
+    var rows = await db.query(DbConstants.tableRoutines,
+        where: '${DbConstants.colRoutineActive} = 1',
+        orderBy: '${DbConstants.colId} DESC',
+        limit: 1);
+    if (rows.isEmpty) {
+      rows = await db.query(DbConstants.tableRoutines,
+          orderBy: '${DbConstants.colId} DESC', limit: 1);
+    }
+    if (rows.isEmpty) return null;
+    return getRoutineWithDays(rows.first[DbConstants.colId] as int);
+  }
+
+  @override
+  Future<List<Phase>> getPhases(int routineId) async {
+    final db = await _database;
+    final rows = await db.query(DbConstants.tablePhases,
+        where: '${DbConstants.colPhRoutineId} = ?',
+        whereArgs: [routineId],
+        orderBy: '${DbConstants.colPhWeekFrom} ASC');
+    return rows
+        .map((m) => Phase(
+              id: m[DbConstants.colId] as int?,
+              routineId: m[DbConstants.colPhRoutineId] as int,
+              weekFrom: m[DbConstants.colPhWeekFrom] as int,
+              weekTo: m[DbConstants.colPhWeekTo] as int,
+              name: m[DbConstants.colPhName] as String,
+              rirOverride: (m[DbConstants.colPhRir] as String?) ?? '',
+              setFactor: (m[DbConstants.colPhSetFactor] as num?)?.toDouble() ?? 1,
+              legSetsCap: m[DbConstants.colPhLegSetsCap] as int?,
+              guidance: (m[DbConstants.colPhGuidance] as String?) ?? '',
+            ))
+        .toList();
+  }
+
+  @override
+  Future<void> setActiveRoutine(int id) async {
+    final db = await _database;
+    await db.transaction((txn) async {
+      await txn.update(DbConstants.tableRoutines, {DbConstants.colRoutineActive: 0});
+      await txn.update(DbConstants.tableRoutines, {DbConstants.colRoutineActive: 1},
+          where: '${DbConstants.colId} = ?', whereArgs: [id]);
+    });
   }
 
   @override

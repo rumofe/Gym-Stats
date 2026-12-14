@@ -9,6 +9,10 @@ class DayModel extends Day {
     required super.name,
     super.orderIndex,
     super.exercises,
+    super.weekday,
+    super.durationText,
+    super.isFlexible,
+    super.isLegDay,
   });
 
   factory DayModel.fromMap(Map<String, dynamic> map,
@@ -19,6 +23,10 @@ class DayModel extends Day {
       name: map[DbConstants.colDayName] as String,
       orderIndex: (map[DbConstants.colDayOrder] as int?) ?? 0,
       exercises: exercises,
+      weekday: map[DbConstants.colDayWeekday] as int?,
+      durationText: (map[DbConstants.colDayDuration] as String?) ?? '',
+      isFlexible: ((map[DbConstants.colDayFlexible] as int?) ?? 0) == 1,
+      isLegDay: ((map[DbConstants.colDayLegDay] as int?) ?? 0) == 1,
     );
   }
 
@@ -27,6 +35,10 @@ class DayModel extends Day {
         DbConstants.colDayRoutineId: routineId,
         DbConstants.colDayName: name,
         DbConstants.colDayOrder: orderIndex,
+        DbConstants.colDayWeekday: weekday,
+        DbConstants.colDayDuration: durationText,
+        DbConstants.colDayFlexible: isFlexible ? 1 : 0,
+        DbConstants.colDayLegDay: isLegDay ? 1 : 0,
       };
 
   factory DayModel.fromEntity(Day d) => DayModel(
@@ -35,5 +47,9 @@ class DayModel extends Day {
         name: d.name,
         orderIndex: d.orderIndex,
         exercises: d.exercises,
+        weekday: d.weekday,
+        durationText: d.durationText,
+        isFlexible: d.isFlexible,
+        isLegDay: d.isLegDay,
       );
 }

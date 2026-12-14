@@ -95,14 +95,14 @@ void main() {
         expect(result.isEmpty, isTrue);
       });
 
-      test('102.5 kg con barra 20 kg = 2×20 + 1×2.5 por lado', () {
+      test('102.5 kg con barra 20 kg = 2×20 + 1×1.25 por lado', () {
         final result = CalculationUtils.calculatePlates(
           targetWeight: 102.5,
           barWeight: 20,
           availablePlates: plates,
         );
         expect(result[20.0], equals(2));
-        expect(result[2.5], equals(1));
+        expect(result[1.25], equals(1));
       });
 
       test('loadedBarWeight concuerda con targetWeight', () {

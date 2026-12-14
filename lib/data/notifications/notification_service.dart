@@ -19,13 +19,19 @@ class NotificationService {
     if (_initialized) return;
     tz_data.initializeTimeZones();
 
-    // Try to detect local timezone, fall back to UTC
-    try {
-      final localTz = tz.local;
-      tz.setLocalLocation(localTz);
-    } catch (_) {
-      tz.setLocalLocation(tz.UTC);
+    // El paquete timezone arranca en UTC: sin esto los recordatorios salían
+    // una hora (o dos en verano) tarde. Se busca una zona cuyo desfase
+    // coincida con el del móvil, empezando por Europe/Madrid.
+    final offset = DateTime.now().timeZoneOffset;
+    tz.Location loc = tz.UTC;
+    for (final name in const ['Europe/Madrid', 'Europe/London', 'Atlantic/Canary']) {
+      final l = tz.getLocation(name);
+      if (Duration(milliseconds: tz.TZDateTime.now(l).timeZoneOffset.inMilliseconds) == offset) {
+        loc = l;
+        break;
+      }
     }
+    tz.setLocalLocation(loc);
 
     const androidSettings =
         AndroidInitializationSettings('@mipmap/ic_launcher');
@@ -125,6 +131,27 @@ class NotificationService {
   }
 
   Future<void> cancelAll() => _plugin.cancelAll();
+
+  /// Aviso inmediato de fin de descanso (por si estás en otra app).
+  Future<void> showRestDone(String exercise) async {
+    if (!_initialized) return;
+    await _plugin.show(
+      900001,
+      'Descanso terminado',
+      'Siguiente serie: $exercise',
+      const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'rest_timer',
+          'Temporizador de descanso',
+          channelDescription: 'Aviso al terminar el descanso entre series',
+          importance: Importance.high,
+          priority: Priority.high,
+          timeoutAfter: 15000,
+          icon: '@mipmap/ic_launcher',
+        ),
+      ),
+    );
+  }
 
   // ── Helpers ───────────────────────────────────────────────────────────────
 

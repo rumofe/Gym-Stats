@@ -16,6 +16,11 @@ class ExerciseModel extends Exercise {
     super.restSeconds,
     super.isCompound,
     super.libraryId,
+    super.kind,
+    super.repsText,
+    super.rirText,
+    super.isKeyLift,
+    super.isOptional,
   });
 
   factory ExerciseModel.fromMap(Map<String, dynamic> map) {
@@ -33,6 +38,11 @@ class ExerciseModel extends Exercise {
       restSeconds: (map[DbConstants.colExRest] as int?) ?? 90,
       isCompound: ((map[DbConstants.colExCompound] as int?) ?? 0) == 1,
       libraryId: map[DbConstants.colExLibraryId] as int?,
+      kind: (map[DbConstants.colExKind] as String?) ?? ExerciseKind.strength,
+      repsText: (map[DbConstants.colExRepsText] as String?) ?? '',
+      rirText: (map[DbConstants.colExRirText] as String?) ?? '',
+      isKeyLift: ((map[DbConstants.colExKeyLift] as int?) ?? 0) == 1,
+      isOptional: ((map[DbConstants.colExOptional] as int?) ?? 0) == 1,
     );
   }
 
@@ -50,6 +60,11 @@ class ExerciseModel extends Exercise {
         DbConstants.colExRest: restSeconds,
         DbConstants.colExCompound: isCompound ? 1 : 0,
         DbConstants.colExLibraryId: libraryId,
+        DbConstants.colExKind: kind,
+        DbConstants.colExRepsText: repsText,
+        DbConstants.colExRirText: rirText,
+        DbConstants.colExKeyLift: isKeyLift ? 1 : 0,
+        DbConstants.colExOptional: isOptional ? 1 : 0,
       };
 
   factory ExerciseModel.fromEntity(Exercise e) => ExerciseModel(
@@ -66,5 +81,10 @@ class ExerciseModel extends Exercise {
         restSeconds: e.restSeconds,
         isCompound: e.isCompound,
         libraryId: e.libraryId,
+        kind: e.kind,
+        repsText: e.repsText,
+        rirText: e.rirText,
+        isKeyLift: e.isKeyLift,
+        isOptional: e.isOptional,
       );
 }

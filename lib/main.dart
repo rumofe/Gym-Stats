@@ -8,9 +8,10 @@ import 'core/constants/app_constants.dart';
 import 'core/theme/app_theme.dart';
 import 'data/database/database_helper.dart';
 import 'data/database/initial_data_seeder.dart';
+import 'data/database/program_seeder.dart';
 import 'data/notifications/notification_service.dart';
 import 'presentation/providers/providers.dart';
-import 'presentation/screens/splash_screen.dart';
+import 'presentation/screens/main_shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,6 +33,9 @@ Future<void> main() async {
     await InitialDataSeeder.seed(db);
     await prefs.setBool(AppConstants.prefSeededDb, true);
   }
+
+  // v2: cargar el programa Volleyball × Toji (también al actualizar)
+  await ProgramSeeder.ensureSeeded(prefs);
 
   // Inicializar servicio de notificaciones
   await NotificationService.instance.init();
@@ -59,7 +63,7 @@ class WorkoutTrackerApp extends ConsumerWidget {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
-      home: const SplashScreen(),
+      home: const MainShell(),
     );
   }
 }

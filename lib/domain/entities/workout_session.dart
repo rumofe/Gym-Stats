@@ -9,6 +9,10 @@ class WorkoutSession {
   final int? feeling; // 1-5
   final bool completed;
   final List<SetLog> setLogs;
+  // v2
+  final int? programWeek;
+  /// Fatiga al terminar 1-5.
+  final int? fatigue;
 
   const WorkoutSession({
     this.id,
@@ -19,6 +23,8 @@ class WorkoutSession {
     this.feeling,
     this.completed = false,
     this.setLogs = const [],
+    this.programWeek,
+    this.fatigue,
   });
 
   WorkoutSession copyWith({
@@ -30,6 +36,8 @@ class WorkoutSession {
     int? feeling,
     bool? completed,
     List<SetLog>? setLogs,
+    int? programWeek,
+    int? fatigue,
   }) =>
       WorkoutSession(
         id: id ?? this.id,
@@ -40,6 +48,8 @@ class WorkoutSession {
         feeling: feeling ?? this.feeling,
         completed: completed ?? this.completed,
         setLogs: setLogs ?? this.setLogs,
+        programWeek: programWeek ?? this.programWeek,
+        fatigue: fatigue ?? this.fatigue,
       );
 
   @override

@@ -1,0 +1,2 @@
+# Los tests de repositorio comparten el fichero SQLite del singleton.
+concurrency: 1

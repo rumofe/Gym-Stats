@@ -2,7 +2,7 @@ class DbConstants {
   DbConstants._();
 
   static const String dbName    = 'workout_tracker.db';
-  static const int    dbVersion = 1;
+  static const int    dbVersion = 2;
 
   // ── Tablas ────────────────────────────────────────────────────────────────
   static const String tableRoutines               = 'routines';
@@ -124,4 +124,94 @@ class DbConstants {
   static const String colNlSentAt   = 'sent_at';
   static const String colNlMessage  = 'message';
   static const String colNlInteract = 'interaction';
+
+  // ════════════════════════════════════════════════════════════════════════
+  // v2 — Programa por bloques, saltos, cuerpo, cardio libre y hábitos
+  // ════════════════════════════════════════════════════════════════════════
+
+  // routines (programa)
+  static const String colRoutineStartDate   = 'start_date';
+  static const String colRoutineTotalWeeks  = 'total_weeks';
+  static const String colRoutineActive      = 'is_active';
+  static const String colRoutineStartWeight = 'start_weight';
+  static const String colRoutineHeight      = 'height_cm';
+  static const String colRoutineEvalWeeks   = 'eval_weeks';
+
+  // days
+  static const String colDayWeekday   = 'weekday';
+  static const String colDayDuration  = 'duration_text';
+  static const String colDayFlexible  = 'is_flexible';
+  static const String colDayLegDay    = 'is_leg_day';
+
+  // exercises
+  static const String colExKind     = 'kind';
+  static const String colExRepsText = 'reps_text';
+  static const String colExRirText  = 'rir_text';
+  static const String colExKeyLift  = 'is_key_lift';
+  static const String colExOptional = 'is_optional';
+
+  // workout_sessions
+  static const String colSessWeek    = 'program_week';
+  static const String colSessFatigue = 'fatigue';
+
+  // set_logs
+  static const String colSetExName   = 'exercise_name';
+  static const String colSetRest     = 'rest_taken';
+  static const String colSetPain     = 'pain';
+  static const String colSetLoggedAt = 'logged_at';
+
+  // program_phases
+  static const String tablePhases        = 'program_phases';
+  static const String colPhRoutineId     = 'routine_id';
+  static const String colPhWeekFrom      = 'week_from';
+  static const String colPhWeekTo        = 'week_to';
+  static const String colPhName          = 'name';
+  static const String colPhRir           = 'rir_override';
+  static const String colPhSetFactor     = 'set_factor';
+  static const String colPhLegSetsCap    = 'leg_sets_cap';
+  static const String colPhGuidance      = 'guidance';
+
+  // jump_tests
+  static const String tableJumpTests   = 'jump_tests';
+  static const String colJtDate        = 'date';
+  static const String colJtWeek        = 'program_week';
+  static const String colJtStanding    = 'standing_reach';
+  static const String colJtCmj         = 'cmj_reach';
+  static const String colJtAttack      = 'attack_reach';
+  static const String colJtBlock       = 'block_reach';
+  static const String colJtAttempts    = 'attempts';
+  static const String colJtRpe         = 'rpe';
+  static const String colJtFatigue     = 'fatigue';
+  static const String colJtMethod      = 'method';
+  static const String colJtNotes       = 'notes';
+
+  // body_metrics (formato largo: una fila por medida)
+  static const String tableBodyMetrics = 'body_metrics';
+  static const String colBmDate        = 'date';
+  static const String colBmType        = 'type';
+  static const String colBmValue       = 'value';
+
+  // body_photos
+  static const String tableBodyPhotos  = 'body_photos';
+  static const String colBpDate        = 'date';
+  static const String colBpPose        = 'pose';
+  static const String colBpPath        = 'path';
+
+  // cardio_logs (cardio libre y voleibol)
+  static const String tableCardioLogs  = 'cardio_logs';
+  static const String colClDate        = 'date';
+  static const String colClModality    = 'modality';
+  static const String colClDuration    = 'duration_min';
+  static const String colClDistance    = 'distance_km';
+  static const String colClAvgHr       = 'avg_hr';
+  static const String colClRpe         = 'rpe';
+  static const String colClNotes       = 'notes';
+  static const String colClSessionId   = 'session_id';
+
+  // daily_logs (hábitos)
+  static const String tableDailyLogs   = 'daily_logs';
+  static const String colDlDate        = 'date';
+  static const String colDlSleep       = 'sleep_hours';
+  static const String colDlProtein     = 'protein_ok';
+  static const String colDlCreatine    = 'creatine_ok';
 }
