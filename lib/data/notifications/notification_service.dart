@@ -1,4 +1,6 @@
 import 'dart:math';
+import 'dart:ui' show Color;
+import 'dart:typed_data';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
@@ -12,6 +14,38 @@ class NotificationService {
 
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _initialized = false;
+  bool _exact = false;
+
+  // Los canales de Android fijan su sonido al crearse: para cambiar el tono
+  // hay que crear canales nuevos y borrar los antiguos.
+  static const _remindersChannel = AndroidNotificationChannel(
+    'recordatorios_v2',
+    'Recordatorios',
+    description: 'Gym, pesaje, medidas y estiramientos',
+    importance: Importance.max,
+    sound: RawResourceAndroidNotificationSound('gym_chime'),
+    playSound: true,
+    enableVibration: true,
+  );
+  static final _restChannel = AndroidNotificationChannel(
+    'descanso_v2',
+    'Fin del descanso',
+    description: 'Campana al terminar el descanso entre series',
+    importance: Importance.max,
+    sound: const RawResourceAndroidNotificationSound('rest_bell'),
+    playSound: true,
+    enableVibration: true,
+    vibrationPattern: Int64List.fromList([0, 400, 200, 400]),
+    audioAttributesUsage: AudioAttributesUsage.alarm,
+  );
+  static const _oldChannels = [
+    'reminders_gym', 'reminders_cardio', 'reminders_peso_corporal',
+    'reminders_medidas', 'reminders_agua', 'reminders_descanso',
+    'reminders_motivacional', 'rest_timer',
+  ];
+  static const restNotifId = 900001;
+  static const _icon = 'ic_stat_gym';
+  static const _accent = Color(0xFFFF6B35);
 
   // ── Init ──────────────────────────────────────────────────────────────────
 
@@ -33,8 +67,7 @@ class NotificationService {
     }
     tz.setLocalLocation(loc);
 
-    const androidSettings =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
+    const androidSettings = AndroidInitializationSettings(_icon);
     const iosSettings = DarwinInitializationSettings(
       requestAlertPermission: true,
       requestBadgePermission: true,
@@ -45,16 +78,39 @@ class NotificationService {
       const InitializationSettings(
           android: androidSettings, iOS: iosSettings),
     );
+    final android = _android;
+    if (android != null) {
+      for (final id in _oldChannels) {
+        await android.deleteNotificationChannel(id);
+      }
+      await android.createNotificationChannel(_remindersChannel);
+      await android.createNotificationChannel(_restChannel);
+      _exact = await android.canScheduleExactNotifications() ?? false;
+    }
     _initialized = true;
   }
+
+  AndroidFlutterLocalNotificationsPlugin? get _android =>
+      _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+
+  AndroidScheduleMode get _mode => _exact
+      ? AndroidScheduleMode.exactAllowWhileIdle
+      : AndroidScheduleMode.inexactAllowWhileIdle;
+
+  /// ¿Puede el sistema dar los avisos a la hora exacta?
+  bool get exactAlarms => _exact;
 
   // ── Permissions ───────────────────────────────────────────────────────────
 
   Future<bool> requestPermissions() async {
-    final android = _plugin
-        .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>();
+    final android = _android;
     final granted = await android?.requestNotificationsPermission() ?? false;
+    if (android != null && !_exact) {
+      // Android 12: permiso de alarmas exactas (en 13+ viene concedido)
+      await android.requestExactAlarmsPermission();
+      _exact = await android.canScheduleExactNotifications() ?? false;
+    }
     return granted;
   }
 
@@ -101,22 +157,8 @@ class NotificationService {
         title,
         message,
         scheduledDate,
-        NotificationDetails(
-          android: AndroidNotificationDetails(
-            'reminders_${reminder.type}',
-            _channelName(reminder.type),
-            channelDescription: 'Recordatorios de WorkoutTracker',
-            importance: Importance.high,
-            priority: Priority.high,
-            icon: '@mipmap/ic_launcher',
-          ),
-          iOS: const DarwinNotificationDetails(
-            presentAlert: true,
-            presentBadge: true,
-            presentSound: true,
-          ),
-        ),
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        _reminderDetails(),
+        androidScheduleMode: _mode,
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
         matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
@@ -132,25 +174,85 @@ class NotificationService {
 
   Future<void> cancelAll() => _plugin.cancelAll();
 
-  /// Aviso inmediato de fin de descanso (por si estás en otra app).
-  Future<void> showRestDone(String exercise) async {
-    if (!_initialized) return;
-    await _plugin.show(
-      900001,
-      'Descanso terminado',
-      'Siguiente serie: $exercise',
-      const NotificationDetails(
+  NotificationDetails _reminderDetails() => NotificationDetails(
         android: AndroidNotificationDetails(
-          'rest_timer',
-          'Temporizador de descanso',
-          channelDescription: 'Aviso al terminar el descanso entre series',
-          importance: Importance.high,
+          _remindersChannel.id,
+          _remindersChannel.name,
+          channelDescription: _remindersChannel.description,
+          importance: Importance.max,
           priority: Priority.high,
-          timeoutAfter: 15000,
-          icon: '@mipmap/ic_launcher',
+          sound: _remindersChannel.sound,
+          icon: _icon,
+          color: _accent,
+          category: AndroidNotificationCategory.reminder,
         ),
-      ),
+        iOS: const DarwinNotificationDetails(
+          presentAlert: true,
+          presentBadge: true,
+          presentSound: true,
+        ),
+      );
+
+  NotificationDetails _restDetails() => NotificationDetails(
+        android: AndroidNotificationDetails(
+          _restChannel.id,
+          _restChannel.name,
+          channelDescription: _restChannel.description,
+          importance: Importance.max,
+          priority: Priority.max,
+          sound: _restChannel.sound,
+          vibrationPattern: _restChannel.vibrationPattern,
+          audioAttributesUsage: AudioAttributesUsage.alarm,
+          category: AndroidNotificationCategory.alarm,
+          visibility: NotificationVisibility.public,
+          timeoutAfter: 60000,
+          icon: _icon,
+          color: _accent,
+        ),
+      );
+
+  // ── Descanso ──────────────────────────────────────────────────────────────
+
+  /// Programa la campana de fin de descanso en el sistema: suena aunque la
+  /// app esté en segundo plano o el móvil bloqueado.
+  Future<void> scheduleRestEnd(DateTime at, String next) async {
+    if (!_initialized) return;
+    await _plugin.cancel(restNotifId);
+    await _plugin.zonedSchedule(
+      restNotifId,
+      'Descanso terminado',
+      next == 'Fin' ? 'Última serie hecha: a terminar' : 'Siguiente: $next',
+      tz.TZDateTime.from(at, tz.local),
+      _restDetails(),
+      androidScheduleMode: _mode,
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
     );
+  }
+
+  Future<void> cancelRestEnd() async {
+    if (!_initialized) return;
+    await _plugin.cancel(restNotifId);
+  }
+
+  /// Para comprobar en Ajustes que los tonos suenan.
+  Future<void> test({required bool rest}) async {
+    if (!_initialized) return;
+    if (rest) {
+      await scheduleRestEnd(
+          DateTime.now().add(const Duration(seconds: 5)), 'Prueba de campana');
+    } else {
+      await _plugin.show(900002, '💪 Gym Stats', 'Así suenan los recordatorios',
+          _reminderDetails());
+    }
+  }
+
+  /// Reprograma todos los recordatorios (al abrir la app).
+  Future<void> scheduleAll(List<Reminder> reminders,
+      {List<String> blacklist = const []}) async {
+    for (final r in reminders) {
+      await scheduleReminder(r, blacklist: blacklist);
+    }
   }
 
   // ── Helpers ───────────────────────────────────────────────────────────────
@@ -177,26 +279,18 @@ class NotificationService {
   String _titleFor(String type) {
     switch (type) {
       case AppConstants.reminderGym:
-        return '💪 WorkoutTracker';
+        return '💪 Gym Stats';
       case AppConstants.reminderCardio:
         return '🏃 Cardio';
       case AppConstants.reminderWeigh:
         return '⚖️ Control de peso';
+      case AppConstants.reminderMeasure:
+        return '📏 Medidas';
+      case AppConstants.reminderStretch:
+        return '🧘 Estiramientos';
       default:
-        return '🔥 WorkoutTracker';
+        return '🔥 Gym Stats';
     }
   }
 
-  String _channelName(String type) {
-    switch (type) {
-      case AppConstants.reminderGym:
-        return 'Gym reminders';
-      case AppConstants.reminderCardio:
-        return 'Cardio reminders';
-      case AppConstants.reminderWeigh:
-        return 'Weight reminders';
-      default:
-        return 'Motivational reminders';
-    }
-  }
 }

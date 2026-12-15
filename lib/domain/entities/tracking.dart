@@ -274,20 +274,24 @@ class DailyLog {
   final double? sleepHours;
   final bool proteinOk;
   final bool creatineOk;
+  final bool stretchDone;
 
   const DailyLog({
     required this.date,
     this.sleepHours,
     this.proteinOk = false,
     this.creatineOk = false,
+    this.stretchDone = false,
   });
 
-  DailyLog copyWith({double? sleepHours, bool? proteinOk, bool? creatineOk}) =>
+  DailyLog copyWith(
+          {double? sleepHours, bool? proteinOk, bool? creatineOk, bool? stretchDone}) =>
       DailyLog(
         date: date,
         sleepHours: sleepHours ?? this.sleepHours,
         proteinOk: proteinOk ?? this.proteinOk,
         creatineOk: creatineOk ?? this.creatineOk,
+        stretchDone: stretchDone ?? this.stretchDone,
       );
 
   factory DailyLog.fromMap(Map<String, dynamic> m) => DailyLog(
@@ -295,6 +299,7 @@ class DailyLog {
         sleepHours: (m[DbConstants.colDlSleep] as num?)?.toDouble(),
         proteinOk: ((m[DbConstants.colDlProtein] as int?) ?? 0) == 1,
         creatineOk: ((m[DbConstants.colDlCreatine] as int?) ?? 0) == 1,
+        stretchDone: ((m[DbConstants.colDlStretch] as int?) ?? 0) == 1,
       );
 
   Map<String, dynamic> toMap() => {
@@ -302,5 +307,6 @@ class DailyLog {
         DbConstants.colDlSleep: sleepHours,
         DbConstants.colDlProtein: proteinOk ? 1 : 0,
         DbConstants.colDlCreatine: creatineOk ? 1 : 0,
+        DbConstants.colDlStretch: stretchDone ? 1 : 0,
       };
 }

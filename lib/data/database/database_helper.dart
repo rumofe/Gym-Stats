@@ -52,14 +52,21 @@ class DatabaseHelper {
       await txn.execute(_idxSetLogSession);
       await txn.execute(_idxCardioLogDate);
       await _migrateToV2(txn);
+      await _migrateToV3(txn);
     });
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     await db.transaction((txn) async {
       if (oldVersion < 2) await _migrateToV2(txn);
+      if (oldVersion < 3) await _migrateToV3(txn);
     });
   }
+
+  /// v3: estiramientos de la noche como hábito diario.
+  static Future<void> _migrateToV3(Transaction txn) => txn.execute(
+      'ALTER TABLE ${DbConstants.tableDailyLogs} '
+      'ADD COLUMN ${DbConstants.colDlStretch} INTEGER NOT NULL DEFAULT 0');
 
   /// v2: programa por bloques (fases), saltos, medidas, fotos, cardio libre
   /// y hábitos. Solo añade columnas y tablas: no toca datos existentes.

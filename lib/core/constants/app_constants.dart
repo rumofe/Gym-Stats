@@ -2,7 +2,7 @@ class AppConstants {
   AppConstants._();
 
   static const String appName = 'Gym Stats';
-  static const String appVersion = '2.0.0';
+  static const String appVersion = '2.1.0';
 
   // Unidades
   static const String unitKg = 'kg';
@@ -103,6 +103,7 @@ class AppConstants {
   static const String reminderHydration   = 'agua';
   static const String reminderDeload      = 'descanso';
   static const String reminderMotivational = 'motivacional';
+  static const String reminderStretch     = 'estiramientos';
 
   // IDs de notificación (base; se multiplica por reminder id para evitar colisiones)
   static const int notifBaseId = 1000;
@@ -120,4 +121,5 @@ class AppConstants {
   static const String prefSeededDb        = 'seeded_db_v1';
   static const String prefMessageBlacklist = 'message_blacklist';
   static const String prefProgramSeeded   = 'program_volleyball_toji_v1';
+  static const String prefStretchSeeded   = 'stretch_reminder_v1';
 }

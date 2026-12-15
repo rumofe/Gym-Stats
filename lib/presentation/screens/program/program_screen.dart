@@ -7,6 +7,7 @@ import '../../../domain/entities/day.dart';
 import '../../../domain/entities/routine.dart';
 import '../../providers/program_provider.dart';
 import '../../widgets/common/ui.dart';
+import '../stretch/stretch_screen.dart';
 import 'day_editor_screen.dart';
 
 class ProgramScreen extends ConsumerWidget {
@@ -132,6 +133,24 @@ class _Body extends StatelessWidget {
               ],
             ),
           ),
+
+        const SectionHeader('Estiramientos en casa',
+            subtitle: 'Por la noche, fuera del entreno: no cuentan en la sesión'),
+        Card(
+          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
+          child: ListTile(
+            leading: const Icon(Icons.self_improvement_rounded,
+                color: AppTheme.secondary),
+            title: const Text('Rutinas de estiramientos',
+                style: TextStyle(fontSize: 14)),
+            subtitle: const Text(
+                'Se arma con los grupos de cada día · cadera y tobillos siempre',
+                style: TextStyle(fontSize: 11, color: AppTheme.darkMuted)),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const StretchScreen())),
+          ),
+        ),
 
         const SectionHeader('Nutrición y recuperación'),
         _table(const [

@@ -7,6 +7,7 @@ class MessagePool {
 
   static List<String> get(String reminderType, String personality) {
     final pool = _pool[reminderType]?[personality] ??
+        _pool[reminderType]?[AppConstants.personalityFriendly] ??
         _pool[AppConstants.reminderMotivational]?[personality] ??
         _fallback;
     return List.unmodifiable(pool);
@@ -183,6 +184,33 @@ class MessagePool {
         '¡SIN EXCUSAS! Los resultados llegan con trabajo, no con lamentos.',
         '¡LA BATALLA más importante es la que se libra en tu cabeza! ¡GANA!',
         '¡FORTALEZA no es ausencia de miedo. Es actuar a pesar de él! VAMOS.',
+      ],
+    },
+  
+    // ── MEDIDAS ───────────────────────────────────────────────────────────────
+    AppConstants.reminderMeasure: {
+      AppConstants.personalityFriendly: [
+        'Toca cinta métrica: cintura en ayunas, en el ombligo. 📏',
+        'Lunes de medidas. Dos minutos y lo tienes.',
+        'Cintura hoy. Junto con el peso medio dice cómo vas de verdad.',
+      ],
+      AppConstants.personalitySarcastic: [
+        'La cinta métrica no muerde. Cintura, ya.',
+        'Sin medidas no hay recomposición, hay fe. Mídete.',
+      ],
+    },
+
+    // ── ESTIRAMIENTOS ─────────────────────────────────────────────────────────
+    AppConstants.reminderStretch: {
+      AppConstants.personalityFriendly: [
+        'Antes de dormir: 10 minutos de estiramientos de lo que has entrenado hoy. 🧘',
+        'Estiramientos en casa. Tus caderas y tus tobillos te lo agradecen.',
+        'Cierra el día estirando. La rutina ya está preparada en la app.',
+      ],
+      AppConstants.personalitySarcastic: [
+        'Saltas como Yandel pero te agachas como un mueble. A estirar.',
+        'Diez minutos de estiramientos o mañana te calzas sentado. Tú verás.',
+        'El sofá puede esperar diez minutos. Estiramientos.',
       ],
     },
   };

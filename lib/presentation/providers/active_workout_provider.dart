@@ -522,6 +522,8 @@ class ActiveWorkoutNotifier
         restTotal: restSecs,
         restNextLabel: nextLabel,
       );
+      NotificationService.instance
+          .scheduleRestEnd(next.restEndsAt!, nextLabel);
     }
     _set(next);
   }
@@ -627,11 +629,45 @@ class ActiveWorkoutNotifier
     _set(_replace(s, exIdx, replaced));
   }
 
+  // ── Orden (máquina ocupada) ────────────────────────────────────────────
+
+  /// Mueve un ejercicio dentro de la sesión de hoy. [newIndex] es la
+  /// posición antes de quitarlo (como en ReorderableListView).
+  void reorder(int oldIndex, int newIndex) {
+    final s = _s;
+    if (s == null) return;
+    if (newIndex > oldIndex) newIndex--;
+    if (newIndex == oldIndex) return;
+    final expandedId =
+        s.expandedIndex == null ? null : s.exercises[s.expandedIndex!].exercise.id;
+    final list = [...s.exercises];
+    list.insert(newIndex, list.removeAt(oldIndex));
+    final exp = expandedId == null
+        ? -1
+        : list.indexWhere((e) => e.exercise.id == expandedId);
+    _set(s.copyWith(
+        exercises: list,
+        expandedIndex: exp < 0 ? null : exp,
+        clearExpanded: exp < 0));
+  }
+
+  /// Guarda el orden actual como orden de la rutina para este día.
+  Future<void> saveOrderToRoutine() async {
+    final s = _s;
+    if (s == null) return;
+    await _routineRepo.reorderExercises([
+      for (var i = 0; i < s.exercises.length; i++)
+        (id: s.exercises[i].exercise.id!, order: i + 1),
+    ]);
+    _ref.dataChanged();
+  }
+
   // ── Descanso ───────────────────────────────────────────────────────────
 
   void skipRest() {
     final s = _s;
     if (s == null) return;
+    NotificationService.instance.cancelRestEnd();
     _set(s.copyWith(clearRest: true));
   }
 
@@ -640,9 +676,11 @@ class ActiveWorkoutNotifier
     if (s == null || s.restEndsAt == null) return;
     final ends = s.restEndsAt!.add(Duration(seconds: deltaSeconds));
     if (!ends.isAfter(DateTime.now())) {
+      NotificationService.instance.cancelRestEnd();
       _set(s.copyWith(clearRest: true));
       return;
     }
+    NotificationService.instance.scheduleRestEnd(ends, s.restNextLabel ?? '');
     _set(s.copyWith(
         restEndsAt: ends, restTotal: math.max(s.restTotal + deltaSeconds, 1)));
   }
@@ -655,8 +693,8 @@ class ActiveWorkoutNotifier
       if (s.restRemaining <= 0) {
         if (!_restNotified) {
           _restNotified = true;
+          // La campana la da la notificación programada al empezar el descanso
           HapticFeedback.heavyImpact();
-          NotificationService.instance.showRestDone(s.restNextLabel ?? '');
         }
         _set(s.copyWith(clearRest: true));
       } else {
@@ -672,6 +710,7 @@ class ActiveWorkoutNotifier
     final s = _s;
     if (s == null) return null;
     _ticker?.cancel();
+    NotificationService.instance.cancelRestEnd();
     final duration = DateTime.now().difference(s.startTime);
     await _workoutRepo.updateSession(WorkoutSession(
       id: s.sessionId,
@@ -693,6 +732,7 @@ class ActiveWorkoutNotifier
     final s = _s;
     if (s == null) return;
     _ticker?.cancel();
+    NotificationService.instance.cancelRestEnd();
     await _tracking.deleteCardioForSession(s.sessionId);
     await _workoutRepo.deleteSession(s.sessionId);
     _set(s.copyWith(isFinished: true, clearRest: true));

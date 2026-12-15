@@ -44,3 +44,6 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 *.apk
+
+# Foto original del icono (no se publica)
+tool/icon/

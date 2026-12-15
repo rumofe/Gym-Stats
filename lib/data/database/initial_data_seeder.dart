@@ -1,3 +1,4 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/db_constants.dart';
@@ -127,6 +128,22 @@ class InitialDataSeeder {
     for (final r in reminders) {
       await txn.insert(DbConstants.tableReminders, r);
     }
+  }
+
+  /// Recordatorio de estiramientos (00:20 todos los días). Se añade también
+  /// a instalaciones existentes, una sola vez.
+  static Future<void> ensureStretchReminder(Database db, SharedPreferences prefs) async {
+    if (prefs.getBool(AppConstants.prefStretchSeeded) == true) return;
+    final exists = await db.query(DbConstants.tableReminders,
+        where: '${DbConstants.colRemType} = ?',
+        whereArgs: [AppConstants.reminderStretch]);
+    if (exists.isEmpty) {
+      await db.insert(
+          DbConstants.tableReminders,
+          _rem(AppConstants.reminderStretch, '00:20', AppConstants.dayAllWeek,
+              AppConstants.personalitySarcastic));
+    }
+    await prefs.setBool(AppConstants.prefStretchSeeded, true);
   }
 
   static Map<String, dynamic> _rem(

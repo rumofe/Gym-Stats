@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -59,8 +60,9 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
         backgroundColor: AppTheme.darkCard,
         title: const Text('¿Salir del entreno?'),
         content: const Text(
-            'Lo que llevas ya está guardado. Puedes salir y retomarlo luego '
-            'desde Hoy, terminarlo ahora o descartarlo.'),
+          'Lo que llevas ya está guardado. Puedes salir y retomarlo luego '
+          'desde Hoy, terminarlo ahora o descartarlo.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, 'discard'),
@@ -91,15 +93,18 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
             backgroundColor: AppTheme.darkCard,
             title: const Text('¿Descartar el entreno?'),
             content: const Text(
-                'Se borran todas las series de esta sesión. No se puede deshacer.'),
+              'Se borran todas las series de esta sesión. No se puede deshacer.',
+            ),
             actions: [
               TextButton(
-                  onPressed: () => Navigator.pop(context, false),
-                  child: const Text('Cancelar')),
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Cancelar'),
+              ),
               FilledButton(
                 style: FilledButton.styleFrom(
-                    backgroundColor: AppTheme.errorColor,
-                    minimumSize: const Size(0, 40)),
+                  backgroundColor: AppTheme.errorColor,
+                  minimumSize: const Size(0, 40),
+                ),
                 onPressed: () => Navigator.pop(context, true),
                 child: const Text('Descartar'),
               ),
@@ -113,11 +118,17 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
   }
 
   Future<void> _onFinish() async {
-    final result = await showSheet<_FinishResult>(context, const _FinishSheet());
+    final result = await showSheet<_FinishResult>(
+      context,
+      const _FinishSheet(),
+    );
     if (result == null || !mounted) return;
     _closing = true; // el resumen se enseña antes de salir
     final summary = await _n.finish(
-        feeling: result.feeling, fatigue: result.fatigue, notes: result.notes);
+      feeling: result.feeling,
+      fatigue: result.fatigue,
+      notes: result.notes,
+    );
     if (!mounted) return;
     if (summary != null) {
       await showDialog<void>(
@@ -136,12 +147,34 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
         title: '${es.exercise.name} · serie ${setIdx + 1}',
         draft: es.sets[setIdx],
         onSave: ({rir, clearRir = false, pain, clearPain = false, notes}) =>
-            _n.updateSet(exIdx, setIdx,
-                rir: rir,
-                clearRir: clearRir,
-                pain: pain,
-                clearPain: clearPain,
-                notes: notes),
+            _n.updateSet(
+              exIdx,
+              setIdx,
+              rir: rir,
+              clearRir: clearRir,
+              pain: pain,
+              clearPain: clearPain,
+              notes: notes,
+            ),
+      ),
+    );
+  }
+
+  bool _orderHintShown = false;
+
+  void _reorder(ActiveWorkoutState s, int from, int to) {
+    HapticFeedback.mediumImpact();
+    _n.reorder(from, to);
+    if (_orderHintShown) return;
+    _orderHintShown = true;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Text('Orden cambiado solo para hoy'),
+        duration: const Duration(seconds: 6),
+        action: SnackBarAction(
+          label: 'Guardar en la rutina',
+          onPressed: () => _n.saveOrderToRoutine(),
+        ),
       ),
     );
   }
@@ -151,14 +184,14 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
       context,
       ExerciseSwapSheet(
         originalExercise: s.exercises[exIdx].exercise,
-        onConfirm: ({
-          required substituteLibraryId,
-          required substituteName,
-          required substituteMuscle,
-          required permanent,
-          required reason,
-        }) =>
-            _n.swapExercise(
+        onConfirm:
+            ({
+              required substituteLibraryId,
+              required substituteName,
+              required substituteMuscle,
+              required permanent,
+              required reason,
+            }) => _n.swapExercise(
               exIdx: exIdx,
               substituteLibraryId: substituteLibraryId,
               substituteName: substituteName,
@@ -176,7 +209,10 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
   Widget build(BuildContext context) {
     final async = ref.watch(activeWorkoutProvider);
 
-    ref.listen<AsyncValue<ActiveWorkoutState>>(activeWorkoutProvider, (_, next) {
+    ref.listen<AsyncValue<ActiveWorkoutState>>(activeWorkoutProvider, (
+      _,
+      next,
+    ) {
       if (next.value?.isFinished == true && !_closing) {
         _closing = true;
         Navigator.of(context).pop(true);
@@ -195,19 +231,27 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
           error: (e, _) => Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.error_outline,
-                    color: AppTheme.errorColor, size: 48),
-                const SizedBox(height: 12),
-                Text('Error al cargar: $e',
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.error_outline,
+                    color: AppTheme.errorColor,
+                    size: 48,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Error al cargar: $e',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.white70)),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('Volver'),
-                ),
-              ]),
+                    style: const TextStyle(color: Colors.white70),
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Text('Volver'),
+                  ),
+                ],
+              ),
             ),
           ),
           data: (s) => _body(s),
@@ -239,10 +283,14 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(s.day.name,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      fontSize: 17, fontWeight: FontWeight.w700)),
+              Text(
+                s.day.name,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
               Row(
                 children: [
                   _Chrono(start: s.startTime),
@@ -252,9 +300,10 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
                       '${s.completedSets}/${s.totalSets} series',
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                          fontSize: 12,
-                          color: AppTheme.darkMuted,
-                          fontWeight: FontWeight.w400),
+                        fontSize: 12,
+                        color: AppTheme.darkMuted,
+                        fontWeight: FontWeight.w400,
+                      ),
                     ),
                   ),
                 ],
@@ -267,12 +316,18 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
               child: FilledButton(
                 onPressed: _onFinish,
                 style: FilledButton.styleFrom(
-                  backgroundColor: s.allDone ? AppTheme.primary : AppTheme.gymColor,
+                  backgroundColor: s.allDone
+                      ? AppTheme.primary
+                      : AppTheme.gymColor,
                   minimumSize: Size.zero,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
                   textStyle: const TextStyle(
-                      fontSize: 13, fontWeight: FontWeight.w700),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 child: Text(s.allDone ? '¡Listo!' : 'Terminar'),
               ),
@@ -285,7 +340,8 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
               minHeight: 4,
               backgroundColor: AppTheme.darkBorder,
               valueColor: AlwaysStoppedAnimation(
-                  s.allDone ? AppTheme.primary : AppTheme.gymColor),
+                s.allDone ? AppTheme.primary : AppTheme.gymColor,
+              ),
             ),
           ),
         ),
@@ -301,10 +357,12 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
                       child: InfoBanner(
                         icon: Icons.play_circle_outline_rounded,
                         title: 'Sesión retomada',
-                        body: 'Sigues donde lo dejaste; las series hechas están guardadas.',
+                        body:
+                            'Sigues donde lo dejaste; las series hechas están guardadas.',
                       ),
                     ),
-                  if (phase != null && (phase.rirOverride.isNotEmpty || phase.setFactor < 1))
+                  if (phase != null &&
+                      (phase.rirOverride.isNotEmpty || phase.setFactor < 1))
                     Padding(
                       padding: const EdgeInsets.only(bottom: 6),
                       child: InfoBanner(
@@ -322,7 +380,8 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
                         icon: Icons.sports_volleyball_rounded,
                         color: AppTheme.prColor,
                         title: 'Ayer hubo pachanga intensa',
-                        body: 'Saltos recortados. Si las piernas no están, sáltalos.',
+                        body:
+                            'Saltos recortados. Si las piernas no están, sáltalos.',
                       ),
                     ),
                 ],
@@ -331,37 +390,50 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
           ),
         SliverPadding(
           padding: const EdgeInsets.only(top: 4, bottom: 120),
-          sliver: SliverList(
-            delegate: SliverChildBuilderDelegate(
-              (ctx, i) {
-                final es = s.exercises[i];
-                return ExerciseCard(
-                  key: ValueKey(es.exercise.id),
-                  index: i,
-                  state: es,
-                  expanded: s.expandedIndex == i,
-                  onTapHeader: () => _n.expand(s.expandedIndex == i ? null : i),
-                  onSetChanged: (setIdx, {weight, reps, rir, clearRir = false}) =>
-                      _n.updateSet(i, setIdx,
-                          weight: weight, reps: reps, rir: rir, clearRir: clearRir),
-                  onToggleSet: (setIdx) => _n.toggleSet(i, setIdx),
-                  onSetDetails: (setIdx) => _setDetails(s, i, setIdx),
-                  onAddSet: () => _n.addSet(i),
-                  onRemoveSet: () => _n.removeSet(i),
-                  onSwap: () => _swap(s, i),
-                  onSkip: () => _n.toggleSkip(i),
-                  onHistory: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          ExerciseHistoryScreen(exerciseName: es.exercise.name),
-                    ),
-                  ),
-                  onSaveCardio: (d) => _n.saveCardio(i, d),
-                );
-              },
-              childCount: s.exercises.length,
+          sliver: SliverReorderableList(
+            itemCount: s.exercises.length,
+            onReorder: (from, to) => _reorder(s, from, to),
+            proxyDecorator: (child, i, anim) => Material(
+              color: Colors.transparent,
+              elevation: 10,
+              shadowColor: Colors.black,
+              borderRadius: BorderRadius.circular(16),
+              child: child,
             ),
+            itemBuilder: (ctx, i) {
+              final es = s.exercises[i];
+              return ExerciseCard(
+                key: ValueKey(es.exercise.id),
+                index: i,
+                reorderable: s.exercises.length > 1,
+                state: es,
+                expanded: s.expandedIndex == i,
+                onTapHeader: () => _n.expand(s.expandedIndex == i ? null : i),
+                onSetChanged: (setIdx, {weight, reps, rir, clearRir = false}) =>
+                    _n.updateSet(
+                      i,
+                      setIdx,
+                      weight: weight,
+                      reps: reps,
+                      rir: rir,
+                      clearRir: clearRir,
+                    ),
+                onToggleSet: (setIdx) => _n.toggleSet(i, setIdx),
+                onSetDetails: (setIdx) => _setDetails(s, i, setIdx),
+                onAddSet: () => _n.addSet(i),
+                onRemoveSet: () => _n.removeSet(i),
+                onSwap: () => _swap(s, i),
+                onSkip: () => _n.toggleSkip(i),
+                onHistory: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        ExerciseHistoryScreen(exerciseName: es.exercise.name),
+                  ),
+                ),
+                onSaveCardio: (d) => _n.saveCardio(i, d),
+              );
+            },
           ),
         ),
       ],
@@ -394,14 +466,16 @@ class _ChronoState extends State<_Chrono> {
 
   @override
   Widget build(BuildContext context) => Text(
-        AppDateUtils.formatChrono(
-            DateTime.now().difference(widget.start).inSeconds),
-        style: const TextStyle(
-            fontSize: 12,
-            color: AppTheme.darkMuted,
-            fontWeight: FontWeight.w600,
-            fontFeatures: [FontFeature.tabularFigures()]),
-      );
+    AppDateUtils.formatChrono(
+      DateTime.now().difference(widget.start).inSeconds,
+    ),
+    style: const TextStyle(
+      fontSize: 12,
+      color: AppTheme.darkMuted,
+      fontWeight: FontWeight.w600,
+      fontFeatures: [FontFeature.tabularFigures()],
+    ),
+  );
 }
 
 // ── Terminar ──────────────────────────────────────────────────────────────────
@@ -436,7 +510,9 @@ class _FinishSheetState extends State<_FinishSheet> {
       title: 'Terminar entrenamiento',
       footer: FilledButton(
         onPressed: () => Navigator.pop(
-            context, _FinishResult(_feeling, _fatigue, _notes.text.trim())),
+          context,
+          _FinishResult(_feeling, _fatigue, _notes.text.trim()),
+        ),
         child: const Text('Guardar sesión'),
       ),
       children: [
@@ -461,8 +537,9 @@ class _FinishSheetState extends State<_FinishSheet> {
           controller: _notes,
           maxLines: 2,
           decoration: const InputDecoration(
-              hintText: 'Molestias, máquinas ocupadas, sensaciones…',
-              isDense: true),
+            hintText: 'Molestias, máquinas ocupadas, sensaciones…',
+            isDense: true,
+          ),
         ),
       ],
     );
@@ -482,15 +559,21 @@ class _SummaryDialog extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Duración: ${AppDateUtils.formatDuration(summary.duration.inSeconds)}'),
+          Text(
+            'Duración: ${AppDateUtils.formatDuration(summary.duration.inSeconds)}',
+          ),
           Text('Series: ${summary.sets}'),
           if (summary.volumeKg > 0)
             Text('Volumen: ${summary.volumeKg.toStringAsFixed(0)} kg'),
           if (summary.prs.isNotEmpty) ...[
             const SizedBox(height: 10),
-            const Text('Récords (e1RM)',
-                style: TextStyle(
-                    color: AppTheme.prColor, fontWeight: FontWeight.w700)),
+            const Text(
+              'Récords (e1RM)',
+              style: TextStyle(
+                color: AppTheme.prColor,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
             for (final p in summary.prs) Text('• $p'),
           ],
         ],

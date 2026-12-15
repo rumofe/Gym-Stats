@@ -9,6 +9,7 @@ import '../../../domain/entities/exercise_template.dart';
 import '../../providers/providers.dart';
 import '../../widgets/common/numeric_input.dart';
 import '../../widgets/common/ui.dart';
+import '../../widgets/guide/exercise_help_sheet.dart';
 import '../progress/exercise_history_screen.dart';
 import '../workout/active_workout_screen.dart';
 
@@ -120,6 +121,8 @@ class DayEditorScreen extends ConsumerWidget {
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
+                              ExerciseHelpButton(
+                                  name: e.name, muscleGroup: e.muscleGroup),
                               if (!e.isMobility)
                                 IconButton(
                                   icon: const Icon(Icons.query_stats_rounded, size: 20),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
+import '../guide/exercise_help_sheet.dart';
 import '../../../domain/entities/tracking.dart';
 import '../../providers/active_workout_provider.dart';
 import '../common/numeric_input.dart';
@@ -9,6 +10,8 @@ import 'set_row.dart';
 /// Tarjeta de un ejercicio dentro del entreno activo.
 class ExerciseCard extends StatelessWidget {
   final int index;
+  /// Se puede arrastrar para cambiar el orden (dentro de SliverReorderableList).
+  final bool reorderable;
   final ExerciseState state;
   final bool expanded;
   final VoidCallback onTapHeader;
@@ -26,6 +29,7 @@ class ExerciseCard extends StatelessWidget {
   const ExerciseCard({
     super.key,
     required this.index,
+    this.reorderable = false,
     required this.state,
     required this.expanded,
     required this.onTapHeader,
@@ -39,6 +43,10 @@ class ExerciseCard extends StatelessWidget {
     required this.onHistory,
     required this.onSaveCardio,
   });
+
+  Widget _dragWrap(Widget child) => reorderable
+      ? ReorderableDelayedDragStartListener(index: index, child: child)
+      : child;
 
   Color get _kindColor {
     final ex = state.exercise;
@@ -71,8 +79,8 @@ class ExerciseCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          // ── Cabecera ──
-          InkWell(
+          // ── Cabecera ── (mantener pulsado para arrastrar)
+          _dragWrap(InkWell(
             borderRadius: BorderRadius.circular(16),
             onTap: onTapHeader,
             child: Padding(
@@ -129,6 +137,16 @@ class ExerciseCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                  ExerciseHelpButton(name: ex.name, muscleGroup: ex.muscleGroup),
+                  if (reorderable)
+                    ReorderableDragStartListener(
+                      index: index,
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                        child: Icon(Icons.drag_indicator_rounded,
+                            color: AppTheme.darkMuted, size: 22),
+                      ),
+                    ),
                   Icon(
                     expanded
                         ? Icons.keyboard_arrow_up_rounded
@@ -138,7 +156,7 @@ class ExerciseCard extends StatelessWidget {
                 ],
               ),
             ),
-          ),
+          )),
 
           // ── Cuerpo ──
           if (expanded) _body(context),

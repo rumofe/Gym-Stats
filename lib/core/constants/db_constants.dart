@@ -2,7 +2,7 @@ class DbConstants {
   DbConstants._();
 
   static const String dbName    = 'workout_tracker.db';
-  static const int    dbVersion = 2;
+  static const int    dbVersion = 3;
 
   // ── Tablas ────────────────────────────────────────────────────────────────
   static const String tableRoutines               = 'routines';
@@ -214,4 +214,5 @@ class DbConstants {
   static const String colDlSleep       = 'sleep_hours';
   static const String colDlProtein     = 'protein_ok';
   static const String colDlCreatine    = 'creatine_ok';
+  static const String colDlStretch     = 'stretch_done'; // v3
 }

@@ -223,6 +223,10 @@ class _ReminderTile extends StatelessWidget {
         return 'Cardio';
       case AppConstants.reminderWeigh:
         return 'Pesaje';
+      case AppConstants.reminderMeasure:
+        return 'Medidas';
+      case AppConstants.reminderStretch:
+        return 'Estiramientos';
       case AppConstants.reminderMotivational:
         return 'Motivación';
       default:
@@ -238,6 +242,10 @@ class _ReminderTile extends StatelessWidget {
         return Icons.directions_run_rounded;
       case AppConstants.reminderWeigh:
         return Icons.monitor_weight_outlined;
+      case AppConstants.reminderMeasure:
+        return Icons.straighten_rounded;
+      case AppConstants.reminderStretch:
+        return Icons.self_improvement_rounded;
       default:
         return Icons.emoji_events_rounded;
     }
@@ -250,6 +258,8 @@ class _ReminderTile extends StatelessWidget {
       case AppConstants.reminderCardio:
         return AppTheme.cardioColor;
       case AppConstants.reminderWeigh:
+        return AppTheme.secondary;
+      case AppConstants.reminderStretch:
         return AppTheme.secondary;
       default:
         return AppTheme.gymColor;

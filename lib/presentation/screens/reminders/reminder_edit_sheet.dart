@@ -114,6 +114,8 @@ class _ReminderEditSheetState extends ConsumerState<ReminderEditSheet> {
                 AppConstants.reminderGym,
                 AppConstants.reminderCardio,
                 AppConstants.reminderWeigh,
+                AppConstants.reminderMeasure,
+                AppConstants.reminderStretch,
                 AppConstants.reminderMotivational,
               ].map((t) => _ChoiceChip(
                     label: _typeLabel(t),
@@ -269,6 +271,10 @@ class _ReminderEditSheetState extends ConsumerState<ReminderEditSheet> {
         return 'Cardio';
       case AppConstants.reminderWeigh:
         return 'Pesaje';
+      case AppConstants.reminderMeasure:
+        return 'Medidas';
+      case AppConstants.reminderStretch:
+        return 'Estiramientos';
       default:
         return 'Motivación';
     }
@@ -281,6 +287,8 @@ class _ReminderEditSheetState extends ConsumerState<ReminderEditSheet> {
       case AppConstants.reminderCardio:
         return AppTheme.cardioColor;
       case AppConstants.reminderWeigh:
+        return AppTheme.secondary;
+      case AppConstants.reminderStretch:
         return AppTheme.secondary;
       default:
         return AppTheme.gymColor;

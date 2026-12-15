@@ -239,7 +239,7 @@ void main() {
     await DatabaseHelperV1.instance.close();
 
     final db = await DatabaseHelper.instance.database; // abre como v2
-    expect(await db.getVersion(), 2);
+    expect(await db.getVersion(), 3);
     final log = (await db.query(DbConstants.tableSetLogs)).single;
     expect(log[DbConstants.colSetExName], 'Press banca');
 

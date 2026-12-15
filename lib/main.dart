@@ -10,6 +10,7 @@ import 'data/database/database_helper.dart';
 import 'data/database/initial_data_seeder.dart';
 import 'data/database/program_seeder.dart';
 import 'data/notifications/notification_service.dart';
+import 'data/repositories/reminder_repository_impl.dart';
 import 'presentation/providers/providers.dart';
 import 'presentation/screens/main_shell.dart';
 
@@ -36,10 +37,19 @@ Future<void> main() async {
 
   // v2: cargar el programa Volleyball × Toji (también al actualizar)
   await ProgramSeeder.ensureSeeded(prefs);
+  await InitialDataSeeder.ensureStretchReminder(
+      await DatabaseHelper.instance.database, prefs);
 
   // Inicializar servicio de notificaciones
   await NotificationService.instance.init();
   await NotificationService.instance.requestPermissions();
+  // Reprogramar siempre: antes solo se programaban al tocar un recordatorio
+  try {
+    final reminders = ReminderRepositoryImpl(DatabaseHelper.instance);
+    await NotificationService.instance.scheduleAll(
+        await reminders.getAllReminders(),
+        blacklist: await reminders.getBlacklistedMessages());
+  } catch (_) {}
 
   runApp(
     ProviderScope(

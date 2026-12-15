@@ -19,6 +19,9 @@ import 'package:workout_tracker/domain/entities/workout_session.dart';
 import 'package:workout_tracker/main.dart';
 import 'package:workout_tracker/presentation/providers/providers.dart';
 import 'package:workout_tracker/presentation/widgets/workout/rest_timer_widget.dart';
+import 'package:workout_tracker/presentation/widgets/guide/exercise_help_sheet.dart';
+import 'package:workout_tracker/presentation/widgets/guide/muscle_map.dart';
+import 'package:workout_tracker/presentation/screens/today/today_screen.dart';
 
 void main() {
   setUpAll(() async {
@@ -164,6 +167,40 @@ void main() {
     await tester.tap(find.text('Entrenar este día'));
     await settle(tester);
     expect(find.textContaining('Dominadas'), findsWidgets);
+
+    // «?» de un ejercicio: ficha con diagrama y explicación
+    await tester.tap(find.byType(ExerciseHelpButton).first);
+    await settle(tester);
+    expect(find.text('Colocación'), findsOneWidget);
+    expect(find.byType(MuscleMap), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Ver vídeo de la técnica'), 200,
+        scrollable: find
+            .descendant(
+                of: find.byType(DraggableScrollableSheet),
+                matching: find.byType(Scrollable))
+            .first);
+    await settle(tester);
+    expect(find.text('Ver vídeo de la técnica'), findsOneWidget);
+    expect(find.text('Error típico'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Ver vídeo de la técnica'))).pop();
+    await settle(tester);
+
+    // Arrastrar el 2.º ejercicio (Remo) por encima del 1.º (Dominadas)
+    final remo = find.text('Remo con pecho apoyado');
+    final handle = find.byIcon(Icons.drag_indicator_rounded).at(1);
+    final g = await tester.startGesture(tester.getCenter(handle));
+    await tester.pump(const Duration(milliseconds: 100));
+    for (var i = 0; i < 12; i++) {
+      await g.moveBy(const Offset(0, -60));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await g.up();
+    await settle(tester);
+    expect(tester.getTopLeft(remo).dy,
+        lessThan(tester.getTopLeft(find.text('Dominadas o jalón al pecho')).dy));
+    expect(find.text('Orden cambiado solo para hoy'), findsOneWidget);
+    expect(find.text('Guardar en la rutina'), findsOneWidget);
+
     // Completar la primera serie
     await tester.tap(find.byIcon(Icons.check_rounded).first);
     await settle(tester);
@@ -195,6 +232,30 @@ void main() {
     expect(saved!.single['completed'], 1);
     expect(saved.single['program_week'], 4);
     expect(saved.single['exercise_name'], contains('Dominadas'));
+
+    // Estiramientos de la noche desde «Hoy»
+    await tester.pageBack();
+    await settle(tester);
+    await tester.tap(find.text('Hoy'));
+    await settle(tester);
+    await tester.scrollUntilVisible(find.text('Estirar'), 200,
+        scrollable: find
+            .descendant(of: find.byType(TodayScreen), matching: find.byType(Scrollable))
+            .first);
+    await settle(tester);
+    await tester.tap(find.text('Estirar'));
+    await settle(tester);
+    expect(find.text('Después de Pull'), findsOneWidget,
+        reason: 'hoy se ha entrenado Pull');
+    expect(find.textContaining('fuera del entreno'), findsOneWidget);
+    await tester.tap(find.text('Empezar guiado'));
+    await settle(tester);
+    expect(find.text('PREPÁRATE'), findsOneWidget);
+    await tester.tap(find.text('Terminar'));
+    await settle(tester);
+    expect(find.text('Desmarcar'), findsOneWidget, reason: 'marcado como hecho');
+    await tester.pageBack();
+    await settle(tester);
 
     // Desmontar para cancelar temporizadores
     await settle(tester);

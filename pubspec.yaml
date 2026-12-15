@@ -1,7 +1,7 @@
 name: workout_tracker
 description: Tracker del programa Volleyball x Toji - entreno, saltos, cuerpo y progreso.
 publish_to: 'none'
-version: 2.0.0+2
+version: 2.1.0+3
 
 environment:
   sdk: ^3.11.4
@@ -43,6 +43,7 @@ dependencies:
 
   # Fotos de progreso
   image_picker: ^1.1.2
+  url_launcher: ^6.3.1
   path_provider: ^2.1.5
 
 dev_dependencies:

@@ -5,6 +5,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_utils.dart';
 import '../../../data/database/program_seeder.dart';
+import '../../../data/notifications/notification_service.dart';
 import '../../providers/program_provider.dart';
 import '../../providers/providers.dart';
 import '../../widgets/common/ui.dart';
@@ -87,10 +88,37 @@ class SettingsScreen extends ConsumerWidget {
           ListTile(
             leading: const Icon(Icons.notifications_rounded),
             title: const Text('Recordatorios'),
-            subtitle: const Text('Gym, pesaje, medidas…'),
+            subtitle: const Text('Gym, pesaje, medidas, estiramientos…'),
             trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () => Navigator.push(context,
                 MaterialPageRoute(builder: (_) => const RemindersScreen())),
+          ),
+          ListTile(
+            leading: const Icon(Icons.notifications_active_rounded),
+            title: const Text('Probar tono de recordatorio'),
+            onTap: () => NotificationService.instance.test(rest: false),
+          ),
+          ListTile(
+            leading: const Icon(Icons.alarm_rounded),
+            title: const Text('Probar campana de descanso'),
+            subtitle: const Text('Suena en 5 s: bloquea el móvil para comprobarlo'),
+            onTap: () {
+              NotificationService.instance.test(rest: true);
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                  content: Text('Bloquea el móvil: la campana suena en 5 s')));
+            },
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+            child: Text(
+              NotificationService.instance.exactAlarms
+                  ? 'Avisos a la hora exacta: activados. Si aun así alguno no '
+                      'llega, quita Gym Stats del ahorro de batería del móvil.'
+                  : 'El móvil no permite avisos exactos: pueden llegar con '
+                      'retraso. Actívalo en Ajustes del sistema › Apps › Gym '
+                      'Stats › Alarmas y recordatorios.',
+              style: const TextStyle(fontSize: 12, color: AppTheme.darkMuted),
+            ),
           ),
           const SectionHeader('Acerca de'),
           const ListTile(

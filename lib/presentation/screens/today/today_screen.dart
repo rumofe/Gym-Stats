@@ -12,6 +12,7 @@ import '../../widgets/common/numeric_input.dart';
 import '../../widgets/common/ui.dart';
 import '../body/jump_test_screen.dart';
 import '../body/measure_sheet.dart';
+import '../stretch/stretch_screen.dart';
 import '../settings/settings_screen.dart';
 import '../workout/active_workout_screen.dart';
 
@@ -555,6 +556,20 @@ class _Habits extends ConsumerWidget {
                 if (h != null) await _save(ref, daily.copyWith(sleepHours: h));
               },
             ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Consumer(builder: (context, ref, _) {
+              final t = ref.watch(tonightStretchProvider).value;
+              return _HabitChip(
+                icon: Icons.self_improvement_rounded,
+                label: 'Estirar',
+                sub: t?.routine.durationLabel ?? 'en casa',
+                on: t?.daily.stretchDone ?? false,
+                onTap: () => Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => const StretchScreen())),
+              );
+            }),
           ),
         ],
       ),
