@@ -129,7 +129,7 @@ const List<Stretch> stretchLibrary = [
     perSide: true,
     how: 'Igual que el anterior pero con la rodilla de atrás doblada y el pie '
         'más cerca de la pared. Lleva la rodilla hacia delante.',
-    cue: 'Clave para la batida y la recepción de los saltos.',
+    cue: 'Da recorrido al hack squat y a la prensa.',
   ),
   // ── Suelo ───────────────────────────────────────────────────────────────
   Stretch(
@@ -230,7 +230,7 @@ const List<Stretch> stretchLibrary = [
   ),
 ];
 
-/// Lo que siempre entra por el voleibol: cadera y tobillos.
+/// Lo que siempre entra: cadera (muchas horas sentado) y tobillos.
 const _always = ['flexor_cadera', 'soleo_pared'];
 
 /// Para días de descanso o si no hay grupos: rutina general de 10 minutos.

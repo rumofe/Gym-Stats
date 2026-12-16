@@ -54,7 +54,7 @@ void main() {
       await DatabaseHelper.instance.deleteDatabase();
       final db = await DatabaseHelper.instance.database;
       await InitialDataSeeder.seed(db);
-      final csv = File('assets/program/volleyball_toji.csv').readAsStringSync();
+      final csv = File('assets/program/toji_estetico.csv').readAsStringSync();
       final monday = AppDateUtils.startOfWeek(AppDateUtils.today());
       // Programa empezado hace 3 semanas para tener historial
       await db.transaction((t) => ProgramSeeder.importToji(t, csv,
@@ -111,7 +111,7 @@ void main() {
 
     // Hoy
     expect(find.textContaining('Semana 4'), findsWidgets);
-    expect(find.text('VOLLEYBALL × TOJI'), findsOneWidget);
+    expect(find.text('TOJI · HIPERTROFIA ESTÉTICA'), findsOneWidget);
     expect(find.text('Empezar entrenamiento'), findsOneWidget);
 
     // Programa
@@ -121,7 +121,7 @@ void main() {
     await tester.scrollUntilVisible(find.text('Reglas del bloque'), 400,
         scrollable: find.byType(Scrollable).last);
     await settle(tester);
-    expect(find.text('140-170 g'), findsOneWidget);
+    expect(find.text('140-160 g'), findsOneWidget);
     await tester.drag(find.byType(Scrollable).last, const Offset(0, 4000));
     await settle(tester);
     await tester.tap(find.text('Push + abdomen'));
@@ -245,8 +245,8 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('Estirar'));
     await settle(tester);
-    expect(find.text('Después de Pull'), findsOneWidget,
-        reason: 'hoy se ha entrenado Pull');
+    // Antes de las 5:00 cuenta para el día anterior: no fijar el día
+    expect(find.textContaining('Después de'), findsWidgets);
     expect(find.textContaining('fuera del entreno'), findsOneWidget);
     await tester.tap(find.text('Empezar guiado'));
     await settle(tester);

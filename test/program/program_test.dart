@@ -18,7 +18,7 @@ import 'package:workout_tracker/domain/entities/workout_session.dart';
 
 import '../fixtures/database_helper_v1.dart';
 
-final csv = File('assets/program/volleyball_toji.csv').readAsStringSync();
+final csv = File('assets/program/toji_estetico.csv').readAsStringSync();
 final monday = DateTime(2026, 12, 14);
 
 Exercise parse(String name, int sets, String reps, String rir, [String notes = '']) =>
@@ -74,19 +74,23 @@ void main() {
 
     test('6 días con su día de la semana y 6 fases', () async {
       final p = (await routines.getActiveRoutine())!;
-      expect(p.name, 'Volleyball × Toji');
+      expect(p.name, 'Toji · hipertrofia estética');
       expect(p.totalWeeks, 12);
       expect(p.evalWeeks, [0, 4, 8, 12]);
       expect(p.phases.length, 6);
-      expect(p.days.map((d) => d.weekday).toSet(), {1, 2, 3, 4, 5, 6});
+      expect(p.days.map((d) => d.weekday).toSet(), {1, 2, 3, 5, 6});
+      expect(ProgramCalc.dayForWeekday(p, 4), isNull, reason: 'jueves descanso');
       expect(ProgramCalc.dayForWeekday(p, 7), isNull, reason: 'domingo descanso');
-      final thu = ProgramCalc.dayForWeekday(p, 4)!;
-      expect(thu.isFlexible, isTrue);
       final legsA = ProgramCalc.dayForWeekday(p, 2)!;
       expect(legsA.isLegDay, isTrue);
-      expect(legsA.exercises.first.name, 'Salto vertical desde parado');
-      final keyLifts = [for (final d in p.days) ...d.exercises.where((e) => e.isKeyLift)];
-      expect(keyLifts.length, 9);
+      expect(legsA.exercises.first.name, 'Hack squat');
+      final legsB = ProgramCalc.dayForWeekday(p, 5)!;
+      expect(legsB.isLegDay, isTrue);
+      expect(legsB.exercises[1].name, 'Peso muerto rumano con mancuernas');
+      expect(legsB.exercises[1].rirTarget, 2);
+      final all = [for (final d in p.days) ...d.exercises];
+      expect(all.where((e) => e.isJump || e.isMobility), isEmpty, reason: 'sin saltos');
+      expect(all.where((e) => e.isKeyLift).length, 8);
       expect(ProgramCalc.dayForWeekday(p, 1)!.exercises.length, greaterThanOrEqualTo(9));
     });
 
@@ -105,7 +109,7 @@ void main() {
       final prensa = legsA.exercises.firstWhere((e) => e.name == 'Prensa inclinada');
       // Semana 1: adaptación → pierna a 2 series y RIR 3-4
       final rx1 = ProgramCalc.prescribe(prensa, legsA, ProgramCalc.phaseFor(p, 1));
-      expect((rx1.sets, rx1.rir, rx1.reduced), (2, '3-4', true));
+      expect((rx1.sets, rx1.rir, rx1.reduced), (2, '2-3', true));
       // Semana 3: progresión → volumen completo
       final rx3 = ProgramCalc.prescribe(prensa, legsA, ProgramCalc.phaseFor(p, 3));
       expect(rx3.sets, 3);
@@ -113,10 +117,9 @@ void main() {
       final rx6 = ProgramCalc.prescribe(prensa, legsA, ProgramCalc.phaseFor(p, 6));
       expect(rx6.sets, lessThan(3));
 
-      // Pachanga intensa el jueves → saltos del viernes reducidos
-      final legsB = ProgramCalc.dayForWeekday(p, 5)!;
-      final saltos = legsB.exercises.firstWhere((e) => e.isJump);
-      final rxJ = ProgramCalc.prescribe(saltos, legsB, ProgramCalc.phaseFor(p, 3),
+      // Los saltos (de otros programas) se siguen recortando tras pachanga
+      final saltos = parse('Saltos de ataque', 3, '2', 'Máxima calidad');
+      final rxJ = ProgramCalc.prescribe(saltos, legsA, ProgramCalc.phaseFor(p, 3),
           intenseVolleyballYesterday: true);
       expect(rxJ.sets, lessThan(saltos.targetSets));
     });
@@ -249,11 +252,27 @@ void main() {
     expect(hist.length, 1);
     await db.transaction((t) => ProgramSeeder.importToji(t, csv, startDate: monday));
     final active = await RoutineRepositoryImpl(DatabaseHelper.instance).getActiveRoutine();
-    expect(active!.name, 'Volleyball × Toji');
+    expect(active!.name, 'Toji · hipertrofia estética');
     expect((await RoutineRepositoryImpl(DatabaseHelper.instance).getAllRoutines()).length, 2,
         reason: 'la rutina vieja se conserva, solo deja de estar activa');
     await TrackingRepository(DatabaseHelper.instance).saveJumpTest(
         JumpTest(date: monday, standingReach: 230, cmjReach: 268));
+  });
+
+  test('el programa nuevo conserva la fecha de inicio del anterior', () async {
+    await DatabaseHelper.instance.deleteDatabase();
+    final db = await DatabaseHelper.instance.database;
+    await InitialDataSeeder.seed(db);
+    // Programa viejo empezado el 14-dic
+    await db.transaction((t) => ProgramSeeder.importToji(t, csv, startDate: monday));
+    final start = await db.transaction(ProgramSeeder.activeStartDate);
+    expect(start, monday);
+    await db.transaction((t) => ProgramSeeder.importToji(t, csv, startDate: start!));
+    final p = (await RoutineRepositoryImpl(DatabaseHelper.instance).getActiveRoutine())!;
+    expect(ProgramCalc.weekFor(p, DateTime(2026, 12, 16)), 1);
+    final lib = await db.query(DbConstants.tableExerciseLibrary,
+        where: '${DbConstants.colLibName} = ?', whereArgs: ['Hiperextensión 45°']);
+    expect(lib.length, 1, reason: 'alternativa al rumano en la biblioteca, sin duplicar');
   });
 
   tearDownAll(() => DatabaseHelper.instance.deleteDatabase());

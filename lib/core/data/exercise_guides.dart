@@ -196,6 +196,19 @@ const _raw = <String, ExerciseGuide>{
     videoQuery: 'cardio zona 2 ritmo conversacional',
   ),
 
+  'Aperturas en polea de abajo arriba': ExerciseGuide(
+    primary: {Mus.chest, Mus.frontDelt},
+    setup: 'Poleas en la posición más baja. Un paso adelante, codos un poco '
+        'doblados y manos a los lados a la altura de la cadera.',
+    steps: [
+      'Sube las manos en arco hacia delante y arriba hasta juntarlas a la altura de la barbilla.',
+      'Aprieta un segundo arriba y baja despacio hasta notar estiramiento en el pecho.',
+    ],
+    cues: ['Va al pecho superior', 'El ángulo del codo no cambia'],
+    mistake: 'Subir con los hombros encogidos o doblar los codos como en un press.',
+    videoQuery: 'low to high cable fly',
+  ),
+
   // ── LEGS A ──────────────────────────────────────────────────────────────
   'Salto vertical desde parado': ExerciseGuide(
     primary: {Mus.quads, Mus.glutes, Mus.calves},
@@ -247,6 +260,38 @@ const _raw = <String, ExerciseGuide>{
     ],
     cues: ['Cierra una puerta con el culo', 'Espalda neutra todo el rato'],
     mistake: 'Redondear la espalda para bajar más.',
+  ),
+  'Peso muerto rumano con mancuernas': ExerciseGuide(
+    primary: {Mus.hams, Mus.glutes},
+    secondary: {Mus.lowerBack, Mus.forearms},
+    setup: 'De pie con una mancuerna en cada mano delante de los muslos, pies '
+        'a la anchura de la cadera y rodillas un poco flexionadas. Busca una esquina tranquila.',
+    steps: [
+      'Echa la cadera hacia atrás con la espalda recta; las mancuernas bajan rozando las piernas.',
+      'Baja hasta notar estiramiento fuerte en los isquios (por debajo de las rodillas).',
+      'Sube empujando la cadera hacia delante y aprieta los glúteos arriba.',
+    ],
+    cues: [
+      'Cierra una puerta con el culo',
+      'Las rodillas apenas se mueven',
+      'Las dos primeras semanas, ligero: técnica',
+    ],
+    mistake: 'Redondear la espalda para bajar más, o convertirlo en una sentadilla doblando mucho las rodillas.',
+    videoQuery: 'peso muerto rumano con mancuernas',
+  ),
+  'Hiperextensión 45°': ExerciseGuide(
+    primary: {Mus.hams, Mus.glutes},
+    secondary: {Mus.lowerBack},
+    setup: 'Banco de hiperextensiones a 45°. El cojín justo debajo del hueso '
+        'de la cadera (no en la barriga) y los tobillos enganchados.',
+    steps: [
+      'Con la espalda recta, baja doblándote por la cadera hasta notar estiramiento en los isquios.',
+      'Sube hasta que el cuerpo quede en línea recta, sin arquearte hacia atrás.',
+      'Cuando 15 repeticiones se queden cortas, sujeta un disco o una mancuerna contra el pecho.',
+    ],
+    cues: ['Puntas un poco hacia fuera y empuja con los talones: más isquio y glúteo'],
+    mistake: 'Redondear y desenrollar la espalda: entonces trabaja la lumbar, no el isquio.',
+    videoQuery: '45 degree hyperextension hamstrings glutes',
   ),
   'Extensión de cuádriceps': ExerciseGuide(
     primary: {Mus.quads},
@@ -500,6 +545,18 @@ const _raw = <String, ExerciseGuide>{
     cues: ['Tronco un poco inclinado = más glúteo; recto = más cuádriceps'],
     mistake: 'Pie de delante demasiado cerca del banco: el talón se levanta.',
   ),
+  'Aductores en máquina': ExerciseGuide(
+    primary: {Mus.adductors},
+    setup: 'Sentado en la máquina de aductores, espalda apoyada y las '
+        'almohadillas en la cara interna de las rodillas. Abre hasta un estiramiento cómodo.',
+    steps: [
+      'Cierra las piernas apretando la cara interna del muslo.',
+      'Pausa un segundo y abre despacio hasta notar el estiramiento.',
+    ],
+    cues: ['Los aductores son buena parte del volumen del muslo'],
+    mistake: 'Abrir de más el primer día: el estiramiento se gana poco a poco.',
+    videoQuery: 'hip adduction machine',
+  ),
   'Gemelo sentado': ExerciseGuide(
     primary: {Mus.calves},
     setup: 'Sentado en la máquina con las rodillas a 90° bajo el rodillo y '
@@ -636,6 +693,19 @@ const _raw = <String, ExerciseGuide>{
     ],
     cues: ['Es un ejercicio de no moverse'],
     mistake: 'Girar el tronco hacia la polea.',
+  ),
+  'Crunch inverso en banco': ExerciseGuide(
+    primary: {Mus.abs},
+    secondary: {Mus.obliques},
+    setup: 'Tumbado boca arriba en un banco plano (o declinado), agarrado al '
+        'banco por detrás de la cabeza, rodillas dobladas a 90°.',
+    steps: [
+      'Lleva las rodillas hacia el pecho y despega la cadera del banco enrollando la pelvis.',
+      'Baja despacio hasta que la cadera vuelva a apoyarse, sin estirar del todo las piernas.',
+    ],
+    cues: ['El movimiento está en la pelvis, no en las piernas'],
+    mistake: 'Balancear las piernas con impulso sin llegar a enrollar la pelvis.',
+    videoQuery: 'reverse crunch bench',
   ),
   'Cardio suave opcional': ExerciseGuide(
     primary: {Mus.quads, Mus.calves},

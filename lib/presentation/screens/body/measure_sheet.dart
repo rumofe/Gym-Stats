@@ -24,8 +24,9 @@ class _MeasureSheetState extends ConsumerState<MeasureSheet> {
           BodyMetricType.shoulders,
           BodyMetricType.arm,
           BodyMetricType.thigh,
+          BodyMetricType.bodyFat,
         ]
-      : const [BodyMetricType.waist];
+      : const [BodyMetricType.waist, BodyMetricType.bodyFat];
   late final Map<BodyMetricType, TextEditingController> _ctrls = {
     for (final t in _types) t: TextEditingController(),
   };
@@ -52,7 +53,7 @@ class _MeasureSheetState extends ConsumerState<MeasureSheet> {
   @override
   Widget build(BuildContext context) {
     return SheetScaffold(
-      title: widget.monthly ? 'Medidas del mes' : 'Cintura semanal',
+      title: widget.monthly ? 'Medidas del mes' : 'Medida semanal',
       footer: FilledButton(onPressed: _save, child: const Text('Guardar')),
       children: [
         OutlinedButton.icon(

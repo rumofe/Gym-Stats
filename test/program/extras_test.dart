@@ -33,7 +33,7 @@ void main() {
   });
 
   test('todos los ejercicios del programa tienen ficha de técnica', () {
-    final raw = File('assets/program/volleyball_toji.csv')
+    final raw = File('assets/program/toji_estetico.csv')
         .readAsStringSync()
         .replaceFirst('\uFEFF', '');
     final rows = const CsvToListConverter(eol: '\n', shouldParseNumbers: false)
@@ -41,7 +41,7 @@ void main() {
         .skip(1)
         .where((r) => r.length > 3);
     final names = {for (final r in rows) r[3] as String};
-    expect(names.length, 48);
+    expect(names.length, 37);
     final missing = [
       for (final n in names)
         if (guideFor(n, AppConstants.muscleChest).generic) n

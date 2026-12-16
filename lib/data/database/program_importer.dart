@@ -18,38 +18,36 @@ class ProgramImporter {
 
   /// Duración prevista por día del calendario semanal del programa.
   static const tojiDurations = {
-    1: '85-90 min', 2: '75-90 min', 3: '75-85 min',
-    4: '25-45 min', 5: '75-90 min', 6: '85-90 min',
+    1: '75-85 min', 2: '60-70 min', 3: '75-85 min',
+    5: '65-75 min', 6: '80-90 min',
   };
 
   /// Fases del bloque de 12 semanas.
   static const tojiPhases = <PhaseSeed>[
-    PhaseSeed(1, 2, 'Adaptación', rir: '3-4', legSetsCap: 2, guidance:
+    PhaseSeed(1, 2, 'Adaptación', rir: '2-3', legSetsCap: 2, guidance:
         'Dos series en la mayoría de ejercicios de pierna\n'
-        'Aprender sentadilla goblet y hack squat\n'
-        'Familiarizarte con los saltos\n'
+        'Coger la técnica del hack squat y del rumano con poco peso\n'
         'Establecer todas las marcas iniciales'),
     PhaseSeed(3, 5, 'Progresión', guidance:
-        'Alcanzar el volumen completo (RIR 1-3)\n'
-        'Progresar en cargas y repeticiones\n'
-        'Mejorar técnica y altura de salto'),
-    PhaseSeed(6, 6, 'Descarga', rir: '3-4', setFactor: 0.55, guidance:
-        'Series reducidas un 40-50 %\n'
+        'Volumen completo: RIR 1-2 en compuestos, 0-1 en máquinas\n'
+        'Doble progresión: tope del rango en todas las series → subir peso\n'
+        'Pésate 4-7 días por semana y mide la cintura cada semana'),
+    PhaseSeed(6, 6, 'Descarga', rir: '3-4', setFactor: 0.5, guidance:
+        'La mitad de las series con el mismo peso\n'
         'No llegar al fallo\n'
-        'Algo de trabajo explosivo, con poco volumen'),
+        'Si un músculo iba justo de recuperación, aquí se pone al día'),
     PhaseSeed(7, 10, 'Desarrollo', guidance:
         'Doble progresión\n'
-        'Subir cargas cuando toque\n'
-        'Mejorar la fuerza de piernas\n'
-        'Saltos de máxima calidad'),
+        'Si vas sobrado y progresando: +1 serie en hombro, espalda o pecho superior\n'
+        'Si pierdes repeticiones dos sesiones seguidas: −1 serie de ese músculo'),
     PhaseSeed(11, 11, 'Consolidación', guidance:
         'Mantener las cargas\n'
         'No acumular fatiga innecesaria\n'
         'Preparar la evaluación final'),
     PhaseSeed(12, 12, 'Evaluación', rir: '2-3', setFactor: 0.6, guidance:
         'Reducir el volumen\n'
-        'Medir el salto vertical\n'
-        'Comparar fuerza y composición corporal\n'
+        'Fotos y medidas con la misma luz y postura\n'
+        'Comparar fuerza, cintura y peso medio con el inicio\n'
         'Decidir el siguiente bloque'),
   ];
 
@@ -58,7 +56,7 @@ class ProgramImporter {
     'press inclinado con mancuernas', 'press de pecho en máquina',
     'dominadas o jalón al pecho', 'remo con pecho apoyado',
     'prensa inclinada', 'sentadilla goblet', 'hack squat',
-    'peso muerto rumano', 'hip thrust',
+    'peso muerto rumano', 'peso muerto rumano con mancuernas', 'hip thrust',
   ];
 
   /// Importa el programa dentro de [txn]. Desactiva los demás programas y
@@ -136,8 +134,10 @@ class ProgramImporter {
           DbConstants.colDayDuration: durations[weekday] ?? '',
           DbConstants.colDayFlexible:
               session.toLowerCase().contains('voleibol') ? 1 : 0,
-          DbConstants.colDayLegDay:
-              session.toLowerCase().startsWith('legs') ? 1 : 0,
+          DbConstants.colDayLegDay: session.toLowerCase().startsWith('legs') ||
+                  session.toLowerCase().startsWith('piernas')
+              ? 1
+              : 0,
         });
       }
 
@@ -183,6 +183,22 @@ class ProgramImporter {
       });
     }
     return routineId;
+  }
+
+  /// Añade [name] a la biblioteca de ejercicios si no está.
+  static Future<void> ensureInLibrary(
+      DatabaseExecutor txn, String name, String muscle) async {
+    final found = await txn.query(DbConstants.tableExerciseLibrary,
+        where: 'LOWER(${DbConstants.colLibName}) = ?',
+        whereArgs: [name.toLowerCase()],
+        limit: 1);
+    if (found.isNotEmpty) return;
+    await txn.insert(DbConstants.tableExerciseLibrary, {
+      DbConstants.colLibName: name,
+      DbConstants.colLibMuscle: muscle,
+      DbConstants.colLibCompound: 0,
+      DbConstants.colLibCustom: 0,
+    });
   }
 
   /// Interpreta una fila del CSV. Público para poder testearlo.
@@ -285,10 +301,11 @@ class ProgramImporter {
       (['hombro', 'lateral', 'reverse pec', 'pájaros', 'pajaros', 'face pull'], AppConstants.muscleShoulders),
       (['press', 'aperturas', 'contractor', 'cruces'], AppConstants.muscleChest),
       (['dominadas', 'jalón', 'jalon', 'remo', 'pullover'], AppConstants.muscleBack),
-      (['rumano', 'femoral', 'good morning'], AppConstants.muscleHams),
+      (['rumano', 'femoral', 'good morning', 'hiperextensi'], AppConstants.muscleHams),
       (['hip thrust', 'abducción', 'abduccion', 'glúteo', 'gluteo'], AppConstants.muscleGlutes),
       (['gemelo', 'tibial'], AppConstants.muscleCalves),
       (['sentadilla', 'prensa', 'cuádriceps', 'cuadriceps', 'hack', 'zancada', 'búlgara'], AppConstants.muscleQuads),
+      (['aductor'], AppConstants.muscleLegs),
     ];
     for (final (keys, group) in rules) {
       if (keys.any(n.contains)) return group;

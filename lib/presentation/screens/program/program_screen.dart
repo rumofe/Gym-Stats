@@ -154,18 +154,19 @@ class _Body extends StatelessWidget {
 
         const SectionHeader('Nutrición y recuperación'),
         _table(const [
-          ('Calorías', 'Mantenimiento (ajustar con el peso medio)'),
-          ('Proteína', '140-170 g'),
+          ('Calorías', 'Mantenimiento o déficit ligero (según cintura y peso medio)'),
+          ('Proteína', '140-160 g'),
           ('Grasas', '60-80 g'),
           ('Carbohidratos', 'El resto'),
           ('Creatina', '3-5 g/día'),
           ('Sueño', '7-9 h'),
-          ('Cardio', '40-50 min/semana moderado + pachangas'),
+          ('Pasos', '8.000-10.000 al día'),
+          ('Cardio', 'Opcional: el jueves, caminar 30-45 min'),
         ]),
 
         const SectionHeader('Reglas del bloque'),
         _rule('1', 'No persigas el fallo en todo. La progresión sostenible manda.'),
-        _rule('2', 'No subas el volumen de pierna rápido: los tendones también se adaptan.'),
+        _rule('2', 'Sube volumen solo en hombro, espalda o pecho superior, y solo si vas sobrado 3-4 semanas.'),
         _rule('3', 'No cambies la rutina por una semana floja: mira tendencias de 4 semanas.'),
       ],
     );

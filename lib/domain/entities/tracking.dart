@@ -125,7 +125,9 @@ enum BodyMetricType {
   chest('Pecho', 'cm', 28),
   shoulders('Hombros', 'cm', 28),
   arm('Brazo relajado', 'cm', 28),
-  thigh('Muslo', 'cm', 28);
+  thigh('Muslo', 'cm', 28),
+  /// Estimación de la báscula de bioimpedancia: solo para ver la tendencia.
+  bodyFat('Grasa (báscula)', '%', 7);
 
   final String label;
   final String unit;

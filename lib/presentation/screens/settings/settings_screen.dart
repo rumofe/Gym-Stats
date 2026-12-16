@@ -140,7 +140,7 @@ class SettingsScreen extends ConsumerWidget {
         content: const Text(
             'Se crea de nuevo el programa con los ejercicios del CSV original y '
             'pasa a ser el activo. Tus cambios en la rutina se pierden; las '
-            'sesiones, saltos y medidas se conservan.'),
+            'sesiones y medidas se conservan.'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context, false),

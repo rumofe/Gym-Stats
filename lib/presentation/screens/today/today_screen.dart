@@ -90,13 +90,14 @@ class TodayScreen extends ConsumerWidget {
       out.add(_pad(InfoBanner(
         icon: Icons.straighten_rounded,
         title: 'Cintura semanal pendiente',
-        body: 'Por la mañana, a la altura del ombligo, sin apretar.',
+        body: 'Por la mañana, a la altura del ombligo, sin apretar. '
+            'Si te pesas en la báscula del gym, apunta también el % de grasa.',
         action: 'Medir',
         onTap: () => showSheet(context, const MeasureSheet(monthly: false)),
       )));
     }
-    final evalWeek = ProgramCalc.isEvalWeek(s.program, s.week);
-    if (s.monthlyMeasuresDue && (evalWeek || s.lastJump == null)) {
+    // Cada 4 semanas: perímetros y fotos
+    if (s.monthlyMeasuresDue) {
       out.add(_pad(InfoBanner(
         icon: Icons.photo_camera_front_rounded,
         color: AppTheme.secondary,
@@ -678,7 +679,14 @@ class _WeekKpis extends StatelessWidget {
       final d = avg - start;
       diff = '${d >= 0 ? '+' : ''}${d.toStringAsFixed(1)} kg vs inicio';
     }
-    final jump = s.lastJump?.height(JumpType.cmj);
+    final waist = s.waist;
+    String? waistDiff;
+    if (waist != null && s.waistStart != null && waist.value != s.waistStart) {
+      final d = waist.value - s.waistStart!;
+      waistDiff = '${d >= 0 ? '+' : ''}${d.toStringAsFixed(1)} cm vs inicio';
+    } else if (waist != null) {
+      waistDiff = AppDateUtils.formatShort(waist.date);
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: StatGrid(
@@ -686,16 +694,16 @@ class _WeekKpis extends StatelessWidget {
           StatTile(
             label: 'Sesiones',
             value: '${s.doneThisWeek}/${s.plannedThisWeek}',
-            sub: 'gimnasio + jueves',
+            sub: 'gimnasio',
             icon: Icons.fitness_center_rounded,
             color: AppTheme.gymColor,
           ),
           StatTile(
             label: 'Cardio',
             value: '${s.cardioMinutesThisWeek} min',
-            sub: 'objetivo 40-50 min',
+            sub: 'opcional · prioriza los pasos',
             icon: Icons.favorite_outline_rounded,
-            color: s.cardioMinutesThisWeek >= 40
+            color: s.cardioMinutesThisWeek > 0
                 ? AppTheme.cardioColor
                 : AppTheme.darkMuted,
           ),
@@ -707,12 +715,10 @@ class _WeekKpis extends StatelessWidget {
             color: AppTheme.secondary,
           ),
           StatTile(
-            label: 'Salto parado',
-            value: jump == null ? 'Pendiente' : '${fmtNum(jump)} cm',
-            sub: s.lastJump == null
-                ? 'evaluación inicial'
-                : AppDateUtils.formatShort(s.lastJump!.date),
-            icon: Icons.height_rounded,
+            label: 'Cintura',
+            value: waist == null ? 'Pendiente' : '${fmtNum(waist.value)} cm',
+            sub: waistDiff ?? 'mídela cada semana',
+            icon: Icons.straighten_rounded,
             color: AppTheme.prColor,
           ),
         ],

@@ -209,7 +209,7 @@ class _Header extends StatelessWidget {
           const SizedBox(height: 8),
           const Text(
             'Suave, sin rebotes y sin dolor. Respira lento y suelta un poco más en '
-            'cada exhalación. Cadera y tobillos van siempre por el voleibol.',
+            'cada exhalación. Cadera y tobillos van siempre: horas sentado jugando y sentadillas.',
             style: TextStyle(fontSize: 12, color: AppTheme.darkMuted),
           ),
         ],

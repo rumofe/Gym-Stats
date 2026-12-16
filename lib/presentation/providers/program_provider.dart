@@ -41,6 +41,9 @@ class TodayState {
   final bool weighedToday;
   final double? weightAvg7d;
   final bool waistDue;
+  final BodyMetric? waist;
+  /// Primera cintura registrada (referencia del bloque).
+  final double? waistStart;
   final bool monthlyMeasuresDue;
   /// Pachanga intensa ayer (condiciona los saltos de hoy).
   final bool intenseVolleyballYesterday;
@@ -63,6 +66,8 @@ class TodayState {
     required this.weighedToday,
     required this.weightAvg7d,
     required this.waistDue,
+    this.waist,
+    this.waistStart,
     required this.monthlyMeasuresDue,
     required this.intenseVolleyballYesterday,
     required this.daily,
@@ -134,8 +139,12 @@ final todayProvider = FutureProvider<TodayState?>((ref) async {
   final jumps = await tracking.getJumpTests();
   final lastJump = jumps.isEmpty ? null : jumps.last;
   final evalWeek = ProgramCalc.isEvalWeek(program, week);
+  // Solo si el programa activo tiene saltos (el estético no los tiene)
+  final hasJumps = program.days.any((d) => d.exercises.any((e) => e.isJump));
   bool jumpDue;
-  if (jumps.isEmpty) {
+  if (!hasJumps) {
+    jumpDue = false;
+  } else if (jumps.isEmpty) {
     jumpDue = true; // evaluación inicial pendiente
   } else if (evalWeek) {
     final from = ProgramCalc.mondayOfWeek(program, week);
@@ -156,6 +165,7 @@ final todayProvider = FutureProvider<TodayState?>((ref) async {
   final latest = await tracking.getLatestMetrics();
   final waist = latest[BodyMetricType.waist];
   final waistDue = waist == null || today.difference(waist.date).inDays >= 7;
+  final waists = await tracking.getMetrics(BodyMetricType.waist);
   final chest = latest[BodyMetricType.chest];
   final monthlyDue = chest == null || today.difference(chest.date).inDays >= 28;
 
@@ -183,6 +193,8 @@ final todayProvider = FutureProvider<TodayState?>((ref) async {
     weighedToday: weighedToday,
     weightAvg7d: avg,
     waistDue: waistDue,
+    waist: waist,
+    waistStart: waists.isEmpty ? null : waists.first.value,
     monthlyMeasuresDue: monthlyDue,
     intenseVolleyballYesterday: intense,
     daily: daily,

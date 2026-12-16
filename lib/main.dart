@@ -35,7 +35,7 @@ Future<void> main() async {
     await prefs.setBool(AppConstants.prefSeededDb, true);
   }
 
-  // v2: cargar el programa Volleyball × Toji (también al actualizar)
+  // Programa Toji estético (sustituye al de voleibol al actualizar a 2.2)
   await ProgramSeeder.ensureSeeded(prefs);
   await InitialDataSeeder.ensureStretchReminder(
       await DatabaseHelper.instance.database, prefs);
